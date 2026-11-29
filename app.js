@@ -548,12 +548,14 @@ function newCap(){const k=dkey(),days=Object.keys(S.log).filter(d=>d<k&&(S.log[d
   return {cap:BATCH,acc:pc,why:`đúng ${pc}%, giữ nhịp`}}
 function dayGoal(){const t=today(),done=new Set(revTodayIds()),nw=t.nw||0;
   const dueRest=dueIds().filter(id=>!done.has(id)).length;
-  const revDone=Math.max(0,done.size-nw),R=revDone+dueRest;           // khối lượng ôn của hôm nay, không đổi trong ngày
+  const revDone=Math.max(0,done.size-nw),R=revDone+dueRest;
+  // thẻ lần gần nhất quẹt Quên (lr===1) chưa tính là xong; thẻ cũ chưa có lr coi như đã xong
+  const F=[...done].filter(id=>S.cards[id]&&S.cards[id].lr===1).length;           // khối lượng ôn của hôm nay, không đổi trong ngày
   // thẻ mới đề xuất: có giới hạn thì theo giới hạn; không giới hạn thì theo đường cong quên: ngày nhiều thẻ đến hạn thì bớt thẻ mới (20 → tối thiểu 5)
   const nSug=S.newPerDay||Math.max(5,newCap().cap-Math.round(R/4));
   const nTarget=Math.min(nSug,nw+newIds(nSug).length);
-  const nLeft=Math.max(0,nTarget-nw),total=R+nTarget,prog=revDone+Math.min(nw,nTarget),extra=Math.max(0,nw-nTarget);
-  return {done:prog,cards:done.size,left:dueRest+nLeft,total,due:dueRest,nLeft,nSug,extra,pct:total?Math.min(100,Math.round(prog/total*100)):100}}
+  const nLeft=Math.max(0,nTarget-nw),total=R+nTarget,prog=Math.max(0,revDone+Math.min(nw,nTarget)-F),extra=Math.max(0,nw-nTarget);
+  return {done:prog,cards:done.size,left:dueRest+nLeft+F,forgot:F,total,due:dueRest,nLeft,nSug,extra,pct:total?Math.min(100,Math.round(prog/total*100)):100}}
 function tripBar(pct,marks,from){const f=from==null?pct:from;
   return `<div class="track"><div class="lane"><i class="fill" style="transform:scaleX(${f/100})"></i></div><div class="marks">${marks.map(m=>`<span class="mk${m.on?' on':''}" style="left:${m.at}%">${SKIN()?SKIN().mk:'♥'}</span>`).join('')}</div><span class="rwrap" style="transform:translateX(${f}%)"><img class="runner" src="${IMG('r_na')}" alt=""></span><img class="goal" src="${IMG('r_nhan')}" alt="Anh Nhân ở đích"></div>`}
 function tripGo(root,pct){if(!root)return;requestAnimationFrame(()=>requestAnimationFrame(()=>{const f=root.querySelector('.fill'),w=root.querySelector('.rwrap');if(f)f.style.transform=`scaleX(${pct/100})`;if(w)w.style.transform=`translateX(${pct}%)`;const rn=root.querySelector('.runner');if(rn){rn.classList.remove('hop');void rn.offsetWidth;rn.classList.add('hop')}}))}
@@ -651,7 +653,7 @@ function reveal(){if(shown)return;shown=true;sfx('flip');revealAt=Date.now();con
 let gradeLock=false;
 function grade(id,c,r,rec){if(gradeLock)return;gradeLock=true;const isNew=!S.cards[id];const t=today();
   let nc;if(rec){nc=rec[r].card}else{nc={due:new Date(Date.now()+(r===1?60000:r*86400000)),state:r===1?1:2,lapses:0,reps:1}}
-  S.cards[id]=Object.assign({},nc,{deck:c.deck,due:nc.due.toISOString(),last_review:nc.last_review?new Date(nc.last_review).toISOString():new Date().toISOString(),lapses:nc.lapses||0,mod:Date.now()});
+  S.cards[id]=Object.assign({},nc,{deck:c.deck,due:nc.due.toISOString(),last_review:nc.last_review?new Date(nc.last_review).toISOString():new Date().toISOString(),lapses:nc.lapses||0,lr:r,mod:Date.now()});
   if(isNew)t.nw++;t.rev++;if(r>1)t.ok++;t.cards=revTodayIds().length;S.stars+=r>1?1:0;markStudy();save();
   if(LOCAL.goalDay!==dkey()&&dayGoal().left===0){LOCAL.goalDay=dkey();saveLocal();setTimeout(()=>{toast('06_om_nhau','Xong hết thẻ đề xuất hôm nay rồi! Ôm em một cái nè~',2600);rain(22)},500)}
   const gotS=checkStickers();if(gotS.length)setTimeout(()=>stkPing(gotS[0]),300);
@@ -1190,7 +1192,7 @@ Promise.all(['data/kana_strokes.json','data/hv.json'].map(u=>fetch(u).then(r=>r.
 addEventListener('visibilitychange',()=>{if(document.hidden){sessionStop();sync()}else{if(location.hash==='#review'&&!sessStart&&Q.length)sessStart=Date.now();sync()}});
 setInterval(()=>{if(!document.hidden&&isT())sync()},60000);
 // kiểm tra bản mới mỗi lần mở lại app (iPhone hay giữ app chạy ngầm nên không tự tải lại)
-const APP_V='20261128200145';let needReload=false;
+const APP_V='20261129154246';let needReload=false;
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APP_V){const k='nwn-rl-'+j.v,n=+(ls.get(k,0));if(n>=2)return;ls.set(k,n+1);if(/^#(review|game-)/.test(location.hash))needReload=true;else location.reload()}}catch(e){}}
 if(location.protocol==='https:'){addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()});setTimeout(checkVersion,4000);addEventListener('hashchange',()=>{if(needReload&&!/^#(review|game-)/.test(location.hash))location.reload()})}
 if('serviceWorker' in navigator&&location.protocol==='https:'){
