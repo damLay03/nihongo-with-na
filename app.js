@@ -131,13 +131,16 @@ addEventListener('online',sync);
 /* ---------- nội dung ---------- */
 let CONTENT=ls.get('nwn-content',{key:'',at:0,docs:{}});
 const LESSON_IDS=[...Array(25)].map((_,i)=>'b'+pad(i+1)).concat([...Array(20)].map((_,i)=>'k'+pad(i+1)));
+// Bài 0 (chữ cái, phát âm, chào hỏi, số đếm) là kiến thức chung nên nằm sẵn trong app: data/b00.json
+async function addB0(docs){try{if(!docs.b00||docs.b00.v!==B0V){const r=await fetch('data/b00.json?v='+B0V);if(r.ok){docs.b00=await r.json();docs.b00.v=B0V;return true}}}catch(e){}return false}
+const B0V=1;
 async function loadContent(force){
   const key=ls.get('nwn-ckey','');if(!key)return false;
-  if(!force&&CONTENT.key===key&&Object.keys(CONTENT.docs).length&&Date.now()-CONTENT.at<86400000)return true;
+  if(!force&&CONTENT.key===key&&Object.keys(CONTENT.docs).length&&Date.now()-CONTENT.at<86400000){if(await addB0(CONTENT.docs)){ls.set('nwn-content',CONTENT);buildDecks()}return true}
   const got=await fsBatch(LESSON_IDS.map(id=>`content/${key}/lessons/${id}`));
   const docs={};for(const [id,f] of Object.entries(got))docs[id]=JSON.parse(f.data.stringValue);
   if(!Object.keys(docs).length)return false;
-  CONTENT={key,at:Date.now(),docs};ls.set('nwn-content',CONTENT);buildDecks();return true;
+  await addB0(docs);CONTENT={key,at:Date.now(),docs};ls.set('nwn-content',CONTENT);buildDecks();return true;
 }
 
 /* ---------- FSRS ---------- */
@@ -163,7 +166,7 @@ let DECKS=[],CARDS=new Map();
 function lessonDoc(d){return d.doc?CONTENT.docs[d.doc]:null}
 function buildDecks(){
   DECKS=[{id:'hira',kind:'kana',name:'Hiragana',jp:'あ',sub:'Bảng chữ mềm, 71 chữ'},{id:'kata',kind:'kana',name:'Katakana',jp:'ア',sub:'Bảng chữ cứng, 71 chữ'}];
-  for(let n=1;n<=25;n++){const doc=CONTENT.docs['b'+pad(n)];DECKS.push({id:'b'+n,kind:'minna',no:n,doc:'b'+pad(n),name:'Bài '+n,jp:String(n),sub:doc?`${doc.title} · ${doc.titleVN}`:'Chưa tải nội dung',missing:!doc})}
+  for(let n=0;n<=25;n++){const doc=CONTENT.docs['b'+pad(n)];DECKS.push({id:'b'+n,kind:'minna',no:n,doc:'b'+pad(n),name:'Bài '+n,jp:String(n),sub:doc?`${doc.title} · ${doc.titleVN}`:'Chưa tải nội dung',missing:!doc})}
   for(let n=1;n<=20;n++){const doc=CONTENT.docs['k'+pad(n)];DECKS.push({id:'kj'+n,kind:'kanji',no:n,doc:'k'+pad(n),name:'Kanji Unit '+n,jp:doc?doc.kanji[0].k:'漢',sub:doc?`${doc.titleVN} · học cùng Bài ${doc.minna}`:'Chưa tải nội dung',missing:!doc})}
   CARDS=new Map();const seenWord=new Set();
   for(const d of DECKS){
@@ -183,8 +186,10 @@ const deckOf=id=>DECKS.find(d=>d.id===id);
 const deckCards=id=>[...CARDS.values()].filter(c=>c.deck===id);
 const byId=id=>CARDS.get(id);
 const isT=()=>LOCAL.role==='teacher'&&!!ls.get('nwn-tcode','');
-function available(d){return d&&!d.missing&&(!!S.unlocked[d.id]||isT())}
-function unlockedForNa(d){return d&&!d.missing&&!!S.unlocked[d.id]}
+// Bài 0 gồm cả Hiragana, Katakana: mở hira/kata (dữ liệu cũ) cũng là mở Bài 0
+function isUnl(id){return !!S.unlocked[id]||(id==='b0'&&!!(S.unlocked.hira||S.unlocked.kata))}
+function available(d){return d&&!d.missing&&(isUnl(d.id)||isT())}
+function unlockedForNa(d){return d&&!d.missing&&isUnl(d.id)}
 
 /* ---------- chữ Nhật ---------- */
 function okuri(kanji,kana){
@@ -202,7 +207,8 @@ function learned(k){const L=learnedSet();return [...k].filter(c=>/[一-鿿]/.tes
 function rubyHTML(segs,opt){return segs.map(s=>typeof s==='string'?esc(s):(opt==='bare'?esc(s.k):`<ruby class="${opt==='show'||!learned(s.k)?'':'hide'}" data-tap>${esc(s.k)}<rt>${esc(s.r)}</rt></ruby>`)).join('')}
 const plain=segs=>segs.map(s=>typeof s==='string'?s:s.k).join('');
 const reading=segs=>segs.map(s=>typeof s==='string'?s:s.r).join('');
-function wordSegs(w){return w.kanji?okuri(w.kanji,w.kana):[w.kana]}
+const hvW=w=>/[。、]/.test(w.kanji||'')?'':hanviet(w.kanji); // câu (có dấu câu) thì không ghi Hán Việt
+function wordSegs(w){return w.segs?w.segs:w.kanji?okuri(w.kanji,w.kana):[w.kana]}
 function hanviet(text){if(!text)return '';const ks=[...text].filter(c=>/[一-鿿]/.test(c));if(!ks.length||!ks.every(c=>HV[c]))return '';return ks.map(c=>HV[c]).join(' ')}
 document.addEventListener('click',e=>{const r=e.target.closest('ruby.hide');if(r){r.classList.remove('hide');setTimeout(()=>r.classList.add('hide'),2500)}});
 
@@ -378,7 +384,7 @@ function vHome(){nav('home');
       <p class="muted" style="margin:0;font-size:.88rem">Chạm thẻ để lật, vuốt trái là Quên, vuốt phải là Được. App tự tính ngày ôn lại theo đường cong quên, giống Anki.</p>
     </div>
     <a class="card albumcard" href="#album"><span class="stk3">${STK_ALL.filter(s=>own(s.id)).sort((a,b)=>own(a.id)-own(b.id)).slice(-3).map(s=>`<img src="${SIMG(s.id)}" alt="">`).join('')||`<img src="${IMG('02_ban_tay_tim')}" alt="">`}</span><span style="min-width:0"><b>Bộ sưu tập sticker</b><br><span class="muted" style="font-size:.85rem;font-weight:700">${stkHave()}/${stkTotal()} sticker · ${starBal()} sao để mua thêm</span></span><span class="chev" aria-hidden="true"></span></a>
-    <div class="card stack"><h3>Đang mở để học</h3><div class="row">${unlockedDecks().map(d=>`<a class="pill" href="#lesson-${d.id}" style="text-decoration:none;color:inherit">${d.name}</a>`).join('')}</div></div>
+    <div class="card stack"><h3>Đang mở để học</h3><div class="row">${unlockedDecks().filter(d=>d.kind!=='kana').map(d=>`<a class="pill" href="#lesson-${d.id}" style="text-decoration:none;color:inherit">${d.name}</a>`).join('')}</div></div>
   </div>`;
   $('#letter')&&($('#letter').onclick=openLetter);$('#thaw')&&($('#thaw').onclick=payThaw);$('#qk')&&($('#qk').onclick=()=>go('quick'));
   LOCAL.hello=true;saveLocal();tripGo($('.goalcard'),G.pct);
@@ -425,13 +431,12 @@ function calCard(){const el=$('#cal');if(!el)return;const now=new Date(),m=new D
 function deckProgress(id){const cs=deckCards(id);if(!cs.length)return 0;return cs.filter(c=>S.cards[c.id]&&S.cards[c.id].state===2).length/cs.length}
 function vLessons(){nav('lessons');
   app.innerHTML=`<div class="stack">${isT()?tTop('Xem bài','Xem trước nội dung để dạy Na'):`<div class="hero"><img src="${IMG('na01_hoc_bai')}" alt="Na học bài"><div class="bubble">Bài nào anh mở khóa thì bài đó vào ôn tập. Anh mở bài sau khi dạy trên lớp nha.</div></div>`}
-  <div><div class="ksec">Bảng chữ cái</div>${DECKS.filter(d=>d.kind==='kana').map(lessonRow).join('')}
-  <div class="ksec">Minna no Nihongo N5</div>${DECKS.filter(d=>d.kind==='minna').map(lessonRow).join('')}
+  <div><div class="ksec">Minna no Nihongo N5</div>${DECKS.filter(d=>d.kind==='minna').map(lessonRow).join('')}
   <div class="ksec">Kanji N5</div>${DECKS.filter(d=>d.kind==='kanji').map(lessonRow).join('')}</div></div>`;
   app.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>go('lesson-'+b.dataset.open));
 }
 function lessonRow(d){const open=available(d);const p=Math.round(deckProgress(d.id)*100);
-  return `<button class="card lesson ${open?'':'locked'}" ${open?`data-open="${d.id}"`:'disabled'} style="margin-bottom:10px"><span class="ic">${esc(d.jp)}</span><span style="min-width:0"><h3>${esc(d.name)}${isT()&&!d.missing?` <span class="pill" style="font-size:.72rem">${S.unlocked[d.id]?'Na: đang mở':'Na: đang khóa'}</span>`:''}</h3><span class="muted jp" style="font-size:.85rem">${esc(open?d.sub:(d.missing?d.sub:'Chờ anh mở khóa'))}</span>${open?`<div class="bar"><i style="width:${p}%"></i></div>`:''}</span>${open?'<span class="chev" aria-hidden="true"></span>':'<span aria-hidden="true">🔒</span>'}</button>`}
+  return `<button class="card lesson ${open?'':'locked'}" ${open?`data-open="${d.id}"`:'disabled'} style="margin-bottom:10px"><span class="ic">${esc(d.jp)}</span><span style="min-width:0"><h3>${esc(d.name)}${isT()&&!d.missing?` <span class="pill" style="font-size:.72rem">${isUnl(d.id)?'Na: đang mở':'Na: đang khóa'}</span>`:''}</h3><span class="muted jp" style="font-size:.85rem">${esc(open?d.sub:(d.missing?d.sub:'Chờ anh mở khóa'))}</span>${open?`<div class="bar"><i style="width:${p}%"></i></div>`:''}</span>${open?'<span class="chev" aria-hidden="true"></span>':'<span aria-hidden="true">🔒</span>'}</button>`}
 
 /* ---------- một bài ---------- */
 let lessonTab='vocab';
@@ -442,7 +447,8 @@ function vLesson(id){nav('lessons');const d=deckOf(id);if(!available(d))return g
   if(d.kind==='kana')return vKana(id);
   if(d.kind==='kanji')return vKanjiUnit(d);
   const B=lessonDoc(d);
-  const tabs=[['vocab','Từ vựng'],['gram','Ngữ pháp'],['conv','Hội thoại']];
+  const tabs=(B.pron?[['kana','Bảng chữ'],['pron','Phát âm']]:[]).concat([['vocab','Từ vựng']],B.grammar&&B.grammar.length?[['gram','Ngữ pháp']]:[],B.conv?[['conv','Hội thoại']]:[]);
+  if(!tabs.some(t=>t[0]===lessonTab))lessonTab=tabs[0][0];
   app.innerHTML=`<div class="top"><button class="back" onclick="history.back()" aria-label="Quay lại">${ICO.l}</button><div style="flex:1;min-width:0"><div class="muted" style="font-weight:800">${d.name}</div><h1 class="jp">${esc(B.title)}</h1></div></div>
   <p style="margin:0 0 12px">${esc(B.titleVN)}. ${esc(B.sub)}.</p>
   <div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${lessonTab===k}" data-t="${k}">${l}</button>`).join('')}</div>
@@ -450,9 +456,11 @@ function vLesson(id){nav('lessons');const d=deckOf(id);if(!available(d))return g
   ${isT()?'':'<div class="row" style="margin-top:14px"><button class="btn wide" id="learnNew">Học thẻ mới của bài này</button></div>'}`;
   app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{lessonTab=b.dataset.t;vLesson(id)});
   $('#learnNew')&&($('#learnNew').onclick=()=>{sessionDeck=id;go('review')});
-  const L=$('#lbody');if(lessonTab!=='vocab')setTimeout(()=>track(lessonTab),0);
+  const L=$('#lbody');if(lessonTab==='gram'||lessonTab==='conv')setTimeout(()=>track(lessonTab),0);
+  if(lessonTab==='kana'){L.innerHTML=b0Kana(B);L.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>go('lesson-'+b.dataset.open))}
+  if(lessonTab==='pron')L.innerHTML=b0Pron(B);
   if(lessonTab==='vocab')L.innerHTML=B.vocab.map(g=>`<div class="card"><h3>${esc(g.title)}</h3>${g.tip?`<div style="margin:10px 0">${tipHTML(g.tip)}</div>`:''}
-    ${g.words.map(w=>{const hv=hanviet(w.kanji);return `<div class="word"><div style="min-width:0"><div class="w">${rubyHTML(wordSegs(w))}</div><div class="m">${esc(w.vn)}</div><div class="muted" style="font-size:.8rem">${esc(w.ro)}${hv?' · Hán Việt: '+esc(hv):''}</div></div>${spk(w.kana)}</div>`}).join('')}</div>`).join('')
+    ${g.words.map(w=>{const hv=hvW(w);return `<div class="word"><div style="min-width:0"><div class="w">${rubyHTML(wordSegs(w))}</div><div class="m">${esc(w.vn)}</div><div class="muted" style="font-size:.8rem">${esc(w.ro)}${hv?' · Hán Việt: '+esc(hv):''}</div></div>${spk(w.kana)}</div>`}).join('')}</div>`).join('')
     +(B.tables||[]).map(t=>`<div class="card"><h3>${esc(t.title)}</h3><div class="tblwrap"><table class="tbl"><thead><tr>${t.headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${t.rows.map(r=>`<tr>${r.map(cellHTML).join('')}</tr>`).join('')}</tbody></table></div></div>`).join('');
   if(lessonTab==='gram')L.innerHTML=`<div class="hero"><img src="${IMG('na03_boi_roi')}" alt=""><div class="bubble">Ngữ pháp ${d.name} có ${B.grammar.length} mẫu. Đọc ví dụ, bấm loa để nghe nha.</div></div>`+B.grammar.map((g,i)=>`<div class="card stack"><h3><span class="pill" style="margin-right:6px">${i+1}</span><span class="jp">${esc(g.title)}</span></h3>
     ${g.pattern&&g.pattern.length?`<div class="chips">${g.pattern.map(p=>`<span class="chip" ${p[2]?`style="color:#${esc(p[2])}"`:''}>${esc(p[0])}${p[1]?`<small>${esc(p[1])}</small>`:''}</span>`).join('')}</div>`:''}
@@ -461,6 +469,16 @@ function vLesson(id){nav('lessons');const d=deckOf(id);if(!available(d))return g
     ${tipHTML(g.tip)}</div>`).join('');
   if(lessonTab==='conv')L.innerHTML=B.conv?`<div class="card stack"><h3>${esc(B.conv.titleVN)}</h3>${B.conv.turns.map(t=>`<div class="conv"><div class="who">${rubyHTML(t.name)}</div><div><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div class="jp" style="font-weight:700;line-height:2;min-width:0">${t.lines.map(l=>rubyHTML(l)).join('<br>')}</div>${spk(t.lines.map(reading).join(' '))}</div><div class="muted" style="font-size:.9rem">${esc(t.vn)}</div></div></div>`).join('<hr style="border:0;border-top:1px dashed var(--line);margin:4px 0">')}</div>`:'<p class="muted">Bài này không có hội thoại.</p>';
 }
+
+/* Bài 0: tab Bảng chữ (giới thiệu + 2 bảng chữ + chữ hay nhầm) và tab Phát âm */
+function b0Kana(B){
+  const intro=(B.intro||[]).map(c=>`<div class="card stack"><h3>${esc(c.t)}</h3><dl class="b0dl">${c.items.map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${c.ex?`<div class="ex"><div style="min-width:0"><div class="j">${rubyHTML(c.ex.jp,'show')}</div><div class="muted" style="font-size:.9rem">${esc(c.ex.vn)}</div></div>${spk(reading(c.ex.jp))}</div>`:''}</div>`);
+  const kana=`<div>${DECKS.filter(d=>d.kind==='kana').map(lessonRow).join('')}</div>`;
+  const conf=(B.confuse||[]).map(c=>`<div class="card stack"><h3>${esc(c.t)}</h3>${c.groups?`<div class="chips">${c.groups.map(g=>`<span class="chip" style="font-size:1.15rem">${esc(g)}</span>`).join('')}</div>`:''}${c.rows?c.rows.map(([k,r,n])=>`<div class="b0row"><span class="b0k jp">${esc(k)}<small>${esc(r)}</small></span><span>${esc(n)}</span></div>`).join(''):''}${c.note?`<p class="muted" style="margin:0;font-size:.9rem">${esc(c.note)}</p>`:''}</div>`);
+  return [kana].concat(intro,conf).join('')}
+function b0Pron(B){return `<div class="hero"><img src="${IMG('na03_boi_roi')}" alt=""><div class="bubble">Bấm loa để nghe rồi đọc theo nha. Từng cặp chỉ khác nhau một chút thôi đó!</div></div>`+B.pron.map(c=>`<div class="card stack"><h3>${esc(c.t)}</h3>${c.note?`<p class="muted" style="margin:0;font-size:.9rem;white-space:pre-line">${esc(c.note)}</p>`:''}
+  ${(c.pairs||[]).map(([a,av,b,bv])=>`<div class="b0pair"><div><span class="jp">${esc(a)}</span><small>${esc(av)}</small>${a===b?'':spk(a)}</div><i aria-hidden="true">↔</i><div><span class="jp">${esc(b)}</span><small>${esc(bv)}</small>${a===b?'':spk(b)}</div></div>`).join('')}
+  ${c.rows&&c.rows.length?`<div>${c.rows.map(([j,v,n])=>`<div class="ex"><div style="min-width:0"><div class="j">${esc(j)}</div><div class="muted" style="font-size:.9rem">${esc(v)}${n?' · '+esc(n):''}</div></div>${spk(j)}</div>`).join('')}</div>`:''}</div>`).join('')}
 
 function vKanjiUnit(d){const U=lessonDoc(d);
   app.innerHTML=`<div class="top"><button class="back" onclick="history.back()" aria-label="Quay lại">${ICO.l}</button><div style="flex:1;min-width:0"><div class="muted" style="font-weight:800">${d.name} · học cùng Bài ${U.minna}</div><h1>${esc(U.titleVN)}</h1></div></div>
@@ -640,7 +658,7 @@ function cloze(c){
   return {key:'',html:rubyHTML(c.e.jp)}}
 function reveal(){if(shown)return;shown=true;sfx('flip');revealAt=Date.now();const id=Q[qi],c=byId(id),fl=$('#fl');let back='',voice='';
   if(c.type==='kana')back=`<div class="big">${esc(c.k.ch)}</div><div class="ans">${esc(c.k.ro)}</div>${spk(c.k.ch)}`;
-  if(c.type==='vocab'){const hv=hanviet(c.w.kanji);back=`<div class="mid">${rubyHTML(wordSegs(c.w),'show')}</div><div class="ans">${esc(c.w.vn)}</div><div class="sub">${esc(c.w.kana)} · ${esc(c.w.ro)}${hv?'<br>Hán Việt: '+esc(hv):''}</div>${spk(c.w.kana)}`;voice=c.w.kana}
+  if(c.type==='vocab'){const hv=hvW(c.w);back=`<div class="mid">${rubyHTML(wordSegs(c.w),'show')}</div><div class="ans">${esc(c.w.vn)}</div><div class="sub">${esc(c.w.kana)} · ${esc(c.w.ro)}${hv?'<br>Hán Việt: '+esc(hv):''}</div>${spk(c.w.kana)}`;voice=c.w.kana}
   if(c.type==='kanji'){const k=c.kj;back=`<div class="big">${esc(k.k)}</div><div class="ans">${esc(k.hv)} · ${esc(k.mean)}</div><div class="sub jp">Kun: ${esc(k.kun||'–')}<br>On: ${esc(k.on||'–')}</div>`}
   if(c.type==='kword'){const hv=hanviet(plain(c.segs));back=`<div class="mid">${rubyHTML(c.segs,'show')}</div><div class="ans">${esc(c.vn)}</div><div class="sub">${hv?'Hán Việt: '+esc(hv):''}</div>${spk(reading(c.segs))}`;voice=reading(c.segs)}
   if(c.type==='gram'){const z=cloze(c);back=`<div class="sub" style="font-weight:800;color:var(--ink)">${esc(c.e.vn)}</div><div class="mid" style="font-size:1.45rem">${z.full||z.html}</div><div class="sub jp">${esc(c.g.title)}</div>${spk(reading(c.e.jp))}`;voice=reading(c.e.jp)}
@@ -1152,13 +1170,12 @@ function tHome(){nav('t-home');
   $('#wsend')&&($('#wsend').onclick=()=>{MSG_DRAFT=$('#wsg').textContent;go('t-msg')});
 }
 function tUnlock(){nav('t-unlock');
-  const sw=d=>{const p=Math.round(deckProgress(d.id)*100);return `<div class="switch"><span style="min-width:0"><b>${esc(d.name)}</b><br><span class="muted jp" style="font-size:.82rem">${d.missing?'Chưa có nội dung':esc(d.sub)+(S.unlocked[d.id]?' · thuộc '+p+'%':'')}</span></span><button class="tg" role="switch" aria-checked="${!!S.unlocked[d.id]}" data-u="${d.id}" aria-label="Mở ${esc(d.name)}" ${d.missing?'disabled':''}></button></div>`};
+  const sw=d=>{const p=Math.round(deckProgress(d.id)*100);return `<div class="switch"><span style="min-width:0"><b>${esc(d.name)}</b><br><span class="muted jp" style="font-size:.82rem">${d.missing?'Chưa có nội dung':esc(d.sub)+(isUnl(d.id)?' · thuộc '+p+'%':'')}</span></span><button class="tg" role="switch" aria-checked="${isUnl(d.id)}" data-u="${d.id}" aria-label="Mở ${esc(d.name)}" ${d.missing?'disabled':''}></button></div>`};
   const kOf=n=>DECKS.filter(d=>d.kind==='kanji'&&lessonDoc(d)&&lessonDoc(d).minna===n);
   app.innerHTML=`<div class="stack">${tTop('Mở bài cho Na','Bài nào bật thì Na mới thấy và ôn')}
-  <div class="card"><h3>Bảng chữ cái</h3>${DECKS.filter(d=>d.kind==='kana').map(sw).join('')}</div>
   <div class="card"><h3>Minna N5 và Kanji đi kèm</h3><p class="muted" style="font-size:.85rem;margin:4px 0 0">Mỗi Unit Kanji nằm ngay dưới bài Minna nên học cùng.</p>
     ${DECKS.filter(d=>d.kind==='minna').map(d=>sw(d)+kOf(d.no).map(k=>`<div style="padding-left:16px;border-left:3px solid var(--line)">${sw(k)}</div>`).join('')).join('')}</div></div>`;
-  app.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{S.unlocked[b.dataset.u]=!S.unlocked[b.dataset.u];touchSettings();save();b.setAttribute('aria-checked',!!S.unlocked[b.dataset.u]);toast('n02_nghiem_tuc',(S.unlocked[b.dataset.u]?'Đã mở ':'Đã khóa ')+deckOf(b.dataset.u).name,1400)});
+  app.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{const u=b.dataset.u,on=!isUnl(u);(u==='b0'?['b0','hira','kata']:[u]).forEach(k=>S.unlocked[k]=on);touchSettings();save();b.setAttribute('aria-checked',on);toast('n02_nghiem_tuc',(on?'Đã mở ':'Đã khóa ')+deckOf(u).name+(u==='b0'?' (gồm Hiragana, Katakana)':''),1400)});
 }
 function tSettings(){nav('t-set');const tcode=ls.get('nwn-tcode','');
   app.innerHTML=`<div class="stack">${tTop('Cài đặt','Máy của thầy Nhân')}
@@ -1187,12 +1204,12 @@ buildDecks();
 Promise.all(['data/kana_strokes.json','data/hv.json'].map(u=>fetch(u).then(r=>r.json()).catch(()=>null)).concat([recoverCode().then(recoverAccts)])).then(async([k,h])=>{STROKES=k||{};HV=h||{};if(CODE&&LOCAL.role==='teacher'&&!ls.get('nwn-tcode','')){logout();}if(CODE){keepCode(CODE,ls.get('nwn-ckey',''),LOCAL.role,ls.get('nwn-tcode',''));acctOf()}
   if(!hasF)toast('na03_boi_roi','Chưa tải được thuật toán ôn tập, kiểm tra mạng rồi mở lại nha.',4000);
   route();hideSplash();
-  if(CODE){try{const changed=!Object.keys(CONTENT.docs).length;await loadContent(false);if(changed)route(true)}catch(e){}sync()}
+  if(CODE){try{const changed=!Object.keys(CONTENT.docs).length||!CONTENT.docs.b00;await loadContent(false);if(changed)route(true)}catch(e){}sync()}
 });
 addEventListener('visibilitychange',()=>{if(document.hidden){sessionStop();sync()}else{if(location.hash==='#review'&&!sessStart&&Q.length)sessStart=Date.now();sync()}});
 setInterval(()=>{if(!document.hidden&&isT())sync()},60000);
 // kiểm tra bản mới mỗi lần mở lại app (iPhone hay giữ app chạy ngầm nên không tự tải lại)
-const APP_V='20261129154246';let needReload=false;
+const APP_V='20261129161910';let needReload=false;
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APP_V){const k='nwn-rl-'+j.v,n=+(ls.get(k,0));if(n>=2)return;ls.set(k,n+1);if(/^#(review|game-)/.test(location.hash))needReload=true;else location.reload()}}catch(e){}}
 if(location.protocol==='https:'){addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()});setTimeout(checkVersion,4000);addEventListener('hashchange',()=>{if(needReload&&!/^#(review|game-)/.test(location.hash))location.reload()})}
 if('serviceWorker' in navigator&&location.protocol==='https:'){
