@@ -135,11 +135,25 @@ const LESSON_IDS=[...Array(25)].map((_,i)=>'b'+pad(i+1)).concat([...Array(20)].m
 async function addB0(docs){try{if(!docs.b00||docs.b00.v!==B0V){const r=await fetch('data/b00.json?v='+B0V);if(r.ok){docs.b00=await r.json();docs.b00.v=B0V;return true}}}catch(e){}return false}
 const B0V=1;
 // Romaji cho câu ví dụ ngữ pháp: data/ro.enc.json mã hóa bằng khóa nội dung (AES-GCM, khóa = SHA-256(ckey+'|ro'))
-let RO=null,roLoading=null;
+let RO=null,POS={},roLoading=null;
 function loadRo(){if(RO||roLoading)return roLoading;const key=ls.get('nwn-ckey','');if(!key||!crypto.subtle)return null;
-  roLoading=(async()=>{try{const j=await (await fetch('data/ro.enc.json?v=1')).json();const b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+  roLoading=(async()=>{try{const j=await (await fetch('data/ro.enc.json?v=3')).json();const b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
     const k=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key+'|ro')),'AES-GCM',false,['decrypt']);
-    RO=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(j.iv)},k,b(j.ct))))}catch(e){RO={}}return RO})();return roLoading}
+    const D=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(j.iv)},k,b(j.ct))));RO=D.ro||D;POS=D.pos||{}}catch(e){RO={}}return RO})();return roLoading}
+// Tô màu loại từ trong câu: spans [đầu, cuối, loại] trên chuỗi gốc; ruby giữ nguyên, màu theo vị trí ký tự đầu
+function posHTML(segs,id,opt){const sp=POS[id];if(!sp||!sp.length)return rubyHTML(segs,opt);
+  const at=i=>{const x=sp.find(s=>i>=s[0]&&i<s[1]);return x?x[2]:''};let out='',pos=0;
+  for(const sg of segs){if(typeof sg==='string'){let cur=null,buf='';for(const ch of sg){const c=at(pos++);if(c!==cur){if(buf)out+=cur?`<span class="ps-${cur}">${esc(buf)}</span>`:esc(buf);buf='';cur=c}buf+=ch}if(buf)out+=cur?`<span class="ps-${cur}">${esc(buf)}</span>`:esc(buf)}
+    else{const c=at(pos);pos+=sg.k.length;const h=rubyHTML([sg],opt);out+=c?`<span class="ps-${c}">${h}</span>`:h}}
+  return out}
+// Ký hiệu đã đổi ra chữ (Danh từ/Động từ/Tính từ) cũng tô cùng màu
+const symHTML=t=>esc(symVN(t)).replace(/(Danh từ|Động từ|Tính từ)( \d)?/g,(m,a)=>`<span class="ps-${a==='Danh từ'?'n':a==='Động từ'?'v':'a'}">${m}</span>`);
+// màu cho ô cách chia: ký hiệu → loại từ; trợ từ đơn → trợ từ; đuôi động từ → động từ
+function chipPos(t){const v=symVN(t);if(/Danh từ/.test(v))return 'n';if(/Động từ/.test(v))return 'v';if(/Tính từ/.test(v))return 'a';
+  if(/^(です|ですか|でした|じゃ|では|ではありません|じゃありません)/.test(String(t).trim()))return 'c';
+  const k=String(t).replace(/[\s　～~…（）()［］\[\]]/g,'');if(/^(は|が|を|に|へ|で|と|も|の|や|から|まで|より|か|ね|よ|など|しか|だけ)$/.test(k))return 'p';
+  if(/(ます|ません|ました|ませんでした|ましょう|ませんか)(\s*\/|$)/.test(k))return 'v';return ''}
+const POS_LEGEND='<div class="pslegend"><span class="ps-n">Danh từ</span><span class="ps-v">Động từ</span><span class="ps-a">Tính từ</span><span class="ps-p">Trợ từ</span></div>';
 const roOf=id=>RO&&RO[id]?`<div class="ro">${esc(RO[id])}</div>`:'';
 async function loadContent(force){
   const key=ls.get('nwn-ckey','');if(!key)return false;
@@ -454,7 +468,7 @@ let lessonTab='vocab';
 // Ký hiệu ngữ pháp (N, V, Adj, Aい, S1...) đổi ra chữ cho Na dễ hiểu, chỉ khi hiển thị
 const SYMW={N:'Danh từ',V:'Động từ',Adj:'Tính từ',S:'Câu'},SUBD={'₀':'0','₁':'1','₂':'2','₃':'3','₄':'4'};
 const symVN=t=>String(t==null?'':t).replace(/(?<![A-Za-zÀ-ỹ0-9])A(?=[いな])/g,'Tính từ ').replace(/(?<![A-Za-zÀ-ỹ0-9])(Adj|N|V|S)([₀-₉0-9]?)(?![A-Za-zÀ-ỹ0-9])/g,(m,a,n)=>a==='S'&&!n?m:SYMW[a]+(n?' '+(SUBD[n]||n):''));
-const tipHTML=t=>t?`<div class="tip"><img src="${IMG('04_thi_tham')}" alt=""><div><b>Anh mách nhỏ:</b>\n${esc(t)}</div></div>`:'';
+const tipHTML=(t,sym)=>t?`<div class="tip"><img src="${IMG('04_thi_tham')}" alt=""><div><b>Anh mách nhỏ:</b>\n${sym?symHTML(t):esc(t)}</div></div>`:'';
 function cellHTML(c){if(c&&!Array.isArray(c)&&c.vn!==undefined)return `<td class="vn">${esc(c.vn)}</td>`;return `<td>${rubyHTML(c||[])}</td>`}
 function vLesson(id){nav('lessons');const d=deckOf(id);if(!available(d))return go('lessons');
   setTimeout(()=>track('lesson'),0);
@@ -481,11 +495,11 @@ function vLesson(id){nav('lessons');const d=deckOf(id);if(!available(d))return g
     +(B.tables||[]).map(t=>`<div class="card"><h3>${esc(t.title)}</h3><div class="tblwrap"><table class="tbl"><thead><tr>${t.headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${t.rows.map(r=>`<tr>${r.map(cellHTML).join('')}</tr>`).join('')}</tbody></table></div></div>`).join('');
   if(lessonTab==='gram'&&!isT()&&!partUnl(id,'g'))L.innerHTML=`<div class="hero"><img src="${IMG('na01_hoc_bai')}" alt=""><div class="bubble">Ngữ pháp bài này anh chưa mở. Học từ vựng trước nha em, lên lớp anh dạy ngữ pháp rồi mở sau~</div></div>`;
   else if(lessonTab==='gram'&&!RO&&loadRo()){loadRo().then(()=>{if(location.hash==='#lesson-'+id&&lessonTab==='gram')vLesson(id)});L.innerHTML='<p class="muted">Đang tải…</p>'}
-  else if(lessonTab==='gram')L.innerHTML=`<div class="hero"><img src="${IMG('na03_boi_roi')}" alt=""><div class="bubble">Ngữ pháp ${d.name} có ${B.grammar.length} mẫu. Đọc ví dụ, bấm loa để nghe nha.</div></div>`+B.grammar.map((g,i)=>`<div class="card stack"><h3><span class="pill" style="margin-right:6px">${i+1}</span><span class="jp">${esc(symVN(g.title))}</span></h3>
-    ${g.pattern&&g.pattern.length?`<div class="chips">${g.pattern.map(p=>`<span class="chip" ${p[2]?`style="color:#${esc(p[2])}"`:''}>${esc(symVN(p[0]))}${p[1]&&!symVN(p[0]).startsWith(p[1])?`<small>${esc(p[1])}</small>`:''}</span>`).join('')}</div>`:''}
-    <p style="margin:0">${esc(symVN(g.meaning))}</p>
-    <div>${g.examples.map((e,ei)=>`<div class="ex"><div style="min-width:0"><div class="j">${rubyHTML(e.jp)}</div>${roOf(`${id}:g:${i}:${ei}`)}<div class="muted" style="font-size:.9rem">${esc(e.vn)}</div></div>${spk(reading(e.jp))}</div>`).join('')}</div>
-    ${tipHTML(g.tip&&symVN(g.tip))}</div>`).join('');
+  else if(lessonTab==='gram')L.innerHTML=`<div class="hero"><img src="${IMG('na03_boi_roi')}" alt=""><div class="bubble">Ngữ pháp ${d.name} có ${B.grammar.length} mẫu. Đọc ví dụ, bấm loa để nghe nha.</div></div>${POS_LEGEND}`+B.grammar.map((g,i)=>`<div class="card stack"><h3><span class="pill" style="margin-right:6px">${i+1}</span><span class="jp">${symHTML(g.title)}</span></h3>
+    ${g.pattern&&g.pattern.length?`<div class="chips">${g.pattern.map(p=>{const pc=chipPos(p[0]);return `<span class="chip${pc?' ps-'+pc:''}" ${!pc&&p[2]?`style="color:#${esc(p[2])}"`:''}>${symHTML(p[0])}${p[1]&&!symVN(p[0]).startsWith(p[1])?`<small>${esc(p[1])}</small>`:''}</span>`}).join('')}</div>`:''}
+    <p style="margin:0">${symHTML(g.meaning)}</p>
+    <div>${g.examples.map((e,ei)=>`<div class="ex"><div style="min-width:0"><div class="j">${posHTML(e.jp,`${id}:g:${i}:${ei}`)}</div>${roOf(`${id}:g:${i}:${ei}`)}<div class="muted" style="font-size:.9rem">${esc(e.vn)}</div></div>${spk(reading(e.jp))}</div>`).join('')}</div>
+    ${tipHTML(g.tip,true)}</div>`).join('');
   if(lessonTab==='conv')L.innerHTML=B.conv?`<div class="card stack"><h3>${esc(B.conv.titleVN)}</h3>${B.conv.turns.map(t=>`<div class="conv"><div class="who">${rubyHTML(t.name)}</div><div><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div class="jp" style="font-weight:700;line-height:2;min-width:0">${t.lines.map(l=>rubyHTML(l)).join('<br>')}</div>${spk(t.lines.map(reading).join(' '))}</div><div class="muted" style="font-size:.9rem">${esc(t.vn)}</div></div></div>`).join('<hr style="border:0;border-top:1px dashed var(--line);margin:4px 0">')}</div>`:'<p class="muted">Bài này không có hội thoại.</p>';
 }
 
@@ -1233,7 +1247,7 @@ Promise.all(['data/kana_strokes.json','data/hv.json'].map(u=>fetch(u).then(r=>r.
 addEventListener('visibilitychange',()=>{if(document.hidden){sessionStop();sync()}else{if(location.hash==='#review'&&!sessStart&&Q.length)sessStart=Date.now();sync()}});
 setInterval(()=>{if(!document.hidden&&isT())sync()},60000);
 // kiểm tra bản mới mỗi lần mở lại app (iPhone hay giữ app chạy ngầm nên không tự tải lại)
-const APP_V='20261130155942';let needReload=false;
+const APP_V='20261130190921';let needReload=false;
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APP_V){const k='nwn-rl-'+j.v,n=+(ls.get(k,0));if(n>=2)return;ls.set(k,n+1);if(/^#(review|game-)/.test(location.hash))needReload=true;else location.reload()}}catch(e){}}
 if(location.protocol==='https:'){addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()});setTimeout(checkVersion,4000);addEventListener('hashchange',()=>{if(needReload&&!/^#(review|game-)/.test(location.hash))location.reload()})}
 if('serviceWorker' in navigator&&location.protocol==='https:'){

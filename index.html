@@ -473,7 +473,15 @@ textarea:focus-visible,select:focus-visible,[role="switch"]:focus-visible,.tg:fo
 .b0pair+div .ex:first-child,.card>.b0pair:first-of-type{border-top:0}
 .learn2{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:10px;margin-top:14px}
 .tg2{display:flex;gap:12px;flex:none}.tg2 label{display:flex;flex-direction:column;align-items:center;gap:3px}.tg2 small{font-size:.7rem;font-weight:800;color:var(--muted)}
-.ro{font-size:.85rem;color:var(--pink-deep);font-weight:700;line-height:1.35;margin:1px 0 2px;font-style:italic}
+.ro{font-size:.85rem;color:var(--muted);font-weight:700;line-height:1.35;margin:1px 0 2px;font-style:italic}
+/* màu loại từ trong câu ví dụ ngữ pháp */
+:root{--c-n:#2E6FD0;--c-v:#178A5C;--c-a:#D06A0C;--c-p:#D8436F}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--c-n:#86B6FA;--c-v:#6FD3A8;--c-a:#F5AE66;--c-p:#FF8FB1}}
+:root[data-theme="dark"]{--c-n:#86B6FA;--c-v:#6FD3A8;--c-a:#F5AE66;--c-p:#FF8FB1}
+.ps-c{color:var(--ink)}.ps-n{color:var(--c-n)}.ps-v{color:var(--c-v)}.ps-a{color:var(--c-a)}.ps-p{color:var(--c-p)}
+.ex .j .ps-n,.ex .j .ps-v,.ex .j .ps-a{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent)}
+.pslegend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.85rem;font-weight:800;padding:2px 4px}
+.pslegend span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:currentColor;margin-right:6px;vertical-align:-1px}
 </style>
 </head>
 <body>
