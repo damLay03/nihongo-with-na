@@ -134,6 +134,13 @@ const LESSON_IDS=[...Array(25)].map((_,i)=>'b'+pad(i+1)).concat([...Array(20)].m
 // Bài 0 (chữ cái, phát âm, chào hỏi, số đếm) là kiến thức chung nên nằm sẵn trong app: data/b00.json
 async function addB0(docs){try{if(!docs.b00||docs.b00.v!==B0V){const r=await fetch('data/b00.json?v='+B0V);if(r.ok){docs.b00=await r.json();docs.b00.v=B0V;return true}}}catch(e){}return false}
 const B0V=1;
+// Romaji cho câu ví dụ ngữ pháp: data/ro.enc.json mã hóa bằng khóa nội dung (AES-GCM, khóa = SHA-256(ckey+'|ro'))
+let RO=null,roLoading=null;
+function loadRo(){if(RO||roLoading)return roLoading;const key=ls.get('nwn-ckey','');if(!key||!crypto.subtle)return null;
+  roLoading=(async()=>{try{const j=await (await fetch('data/ro.enc.json?v=1')).json();const b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+    const k=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key+'|ro')),'AES-GCM',false,['decrypt']);
+    RO=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(j.iv)},k,b(j.ct))))}catch(e){RO={}}return RO})();return roLoading}
+const roOf=id=>RO&&RO[id]?`<div class="ro">${esc(RO[id])}</div>`:'';
 async function loadContent(force){
   const key=ls.get('nwn-ckey','');if(!key)return false;
   if(!force&&CONTENT.key===key&&Object.keys(CONTENT.docs).length&&Date.now()-CONTENT.at<86400000){if(await addB0(CONTENT.docs)){ls.set('nwn-content',CONTENT);buildDecks()}return true}
@@ -473,10 +480,11 @@ function vLesson(id){nav('lessons');const d=deckOf(id);if(!available(d))return g
     ${g.words.map(w=>{const hv=hvW(w);return `<div class="word"><div style="min-width:0"><div class="w">${rubyHTML(wordSegs(w))}</div><div class="m">${esc(w.vn)}</div><div class="muted" style="font-size:.8rem">${esc(w.ro)}${hv?' · Hán Việt: '+esc(hv):''}</div></div>${spk(w.kana)}</div>`}).join('')}</div>`).join('')
     +(B.tables||[]).map(t=>`<div class="card"><h3>${esc(t.title)}</h3><div class="tblwrap"><table class="tbl"><thead><tr>${t.headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${t.rows.map(r=>`<tr>${r.map(cellHTML).join('')}</tr>`).join('')}</tbody></table></div></div>`).join('');
   if(lessonTab==='gram'&&!isT()&&!partUnl(id,'g'))L.innerHTML=`<div class="hero"><img src="${IMG('na01_hoc_bai')}" alt=""><div class="bubble">Ngữ pháp bài này anh chưa mở. Học từ vựng trước nha em, lên lớp anh dạy ngữ pháp rồi mở sau~</div></div>`;
+  else if(lessonTab==='gram'&&!RO&&loadRo()){loadRo().then(()=>{if(location.hash==='#lesson-'+id&&lessonTab==='gram')vLesson(id)});L.innerHTML='<p class="muted">Đang tải…</p>'}
   else if(lessonTab==='gram')L.innerHTML=`<div class="hero"><img src="${IMG('na03_boi_roi')}" alt=""><div class="bubble">Ngữ pháp ${d.name} có ${B.grammar.length} mẫu. Đọc ví dụ, bấm loa để nghe nha.</div></div>`+B.grammar.map((g,i)=>`<div class="card stack"><h3><span class="pill" style="margin-right:6px">${i+1}</span><span class="jp">${esc(symVN(g.title))}</span></h3>
     ${g.pattern&&g.pattern.length?`<div class="chips">${g.pattern.map(p=>`<span class="chip" ${p[2]?`style="color:#${esc(p[2])}"`:''}>${esc(symVN(p[0]))}${p[1]&&!symVN(p[0]).startsWith(p[1])?`<small>${esc(p[1])}</small>`:''}</span>`).join('')}</div>`:''}
     <p style="margin:0">${esc(symVN(g.meaning))}</p>
-    <div>${g.examples.map(e=>`<div class="ex"><div style="min-width:0"><div class="j">${rubyHTML(e.jp)}</div><div class="muted" style="font-size:.9rem">${esc(e.vn)}</div></div>${spk(reading(e.jp))}</div>`).join('')}</div>
+    <div>${g.examples.map((e,ei)=>`<div class="ex"><div style="min-width:0"><div class="j">${rubyHTML(e.jp)}</div>${roOf(`${id}:g:${i}:${ei}`)}<div class="muted" style="font-size:.9rem">${esc(e.vn)}</div></div>${spk(reading(e.jp))}</div>`).join('')}</div>
     ${tipHTML(g.tip&&symVN(g.tip))}</div>`).join('');
   if(lessonTab==='conv')L.innerHTML=B.conv?`<div class="card stack"><h3>${esc(B.conv.titleVN)}</h3>${B.conv.turns.map(t=>`<div class="conv"><div class="who">${rubyHTML(t.name)}</div><div><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><div class="jp" style="font-weight:700;line-height:2;min-width:0">${t.lines.map(l=>rubyHTML(l)).join('<br>')}</div>${spk(t.lines.map(reading).join(' '))}</div><div class="muted" style="font-size:.9rem">${esc(t.vn)}</div></div></div>`).join('<hr style="border:0;border-top:1px dashed var(--line);margin:4px 0">')}</div>`:'<p class="muted">Bài này không có hội thoại.</p>';
 }
@@ -605,7 +613,7 @@ function vidInit(){const p=$('#vidp');if(!p||p._ok)return;p._ok=1;
   gr.addEventListener('pointermove',e=>{if(!drag)return;LOCAL.vidH=Math.max(18,Math.min(62,h0+(e.clientY-y0)/innerHeight*100));document.documentElement.style.setProperty('--vidh',LOCAL.vidH+'vh')});
   const end=()=>{if(!drag)return;drag=false;LOCAL.vidH=Math.round(vidH()*10)/10;saveLocal()};gr.addEventListener('pointerup',end);gr.addEventListener('pointercancel',end)}
 function renderTop(){const b=$('#vidback');if(b)b.hidden=!(vidAllowed()&&LOCAL.vidOff===dkey())}
-function vReview(){nav('home');vidInit();
+function vReview(){nav('home');vidInit();loadRo();
   const due=dueIds().filter(id=>!sessionDeck||S.cards[id].deck===sessionDeck&&(!sessionPart||partOf(CARDS.get(id))===sessionPart));
   const gN=(!S.newPerDay&&!sessionDeck)?dayGoal().nLeft:0;
   const nw=newIds(Math.min(BATCH,sessionDeck?Math.max(newLeft(),5):gN>0?gN:newLeft()),sessionDeck,sessionPart);
@@ -673,7 +681,7 @@ function reveal(){if(shown)return;shown=true;sfx('flip');revealAt=Date.now();con
   if(c.type==='vocab'){const hv=hvW(c.w);back=`<div class="mid">${rubyHTML(wordSegs(c.w),'show')}</div><div class="ans">${esc(c.w.vn)}</div><div class="sub">${esc(c.w.kana)} · ${esc(c.w.ro)}${hv?'<br>Hán Việt: '+esc(hv):''}</div>${spk(c.w.kana)}`;voice=c.w.kana}
   if(c.type==='kanji'){const k=c.kj;back=`<div class="big">${esc(k.k)}</div><div class="ans">${esc(k.hv)} · ${esc(k.mean)}</div><div class="sub jp">Kun: ${esc(k.kun||'–')}<br>On: ${esc(k.on||'–')}</div>`}
   if(c.type==='kword'){const hv=hanviet(plain(c.segs));back=`<div class="mid">${rubyHTML(c.segs,'show')}</div><div class="ans">${esc(c.vn)}</div><div class="sub">${hv?'Hán Việt: '+esc(hv):''}</div>${spk(reading(c.segs))}`;voice=reading(c.segs)}
-  if(c.type==='gram'){const z=cloze(c);back=`<div class="sub" style="font-weight:800;color:var(--ink)">${esc(c.e.vn)}</div><div class="mid" style="font-size:1.45rem">${z.full||z.html}</div><div class="sub jp">${esc(symVN(c.g.title))}</div>${spk(reading(c.e.jp))}`;voice=reading(c.e.jp)}
+  if(c.type==='gram'){const z=cloze(c);back=`<div class="sub" style="font-weight:800;color:var(--ink)">${esc(c.e.vn)}</div><div class="mid" style="font-size:1.45rem">${z.full||z.html}</div>${roOf(c.id)}<div class="sub jp">${esc(symVN(c.g.title))}</div>${spk(reading(c.e.jp))}`;voice=reading(c.e.jp)}
   fl.innerHTML=back+'<span class="swl">Quên</span><span class="swr">Được</span>';fl.classList.remove('in','flip');void fl.offsetWidth;fl.classList.add('flip');
   const card=cardOf(id);let labels=['','','',''];let rec=null;
   if(hasF){const now=new Date();rec=F.repeat(card,now);labels=[1,2,3,4].map(r=>ivl(rec[r].card.due-now))}
@@ -1225,7 +1233,7 @@ Promise.all(['data/kana_strokes.json','data/hv.json'].map(u=>fetch(u).then(r=>r.
 addEventListener('visibilitychange',()=>{if(document.hidden){sessionStop();sync()}else{if(location.hash==='#review'&&!sessStart&&Q.length)sessStart=Date.now();sync()}});
 setInterval(()=>{if(!document.hidden&&isT())sync()},60000);
 // kiểm tra bản mới mỗi lần mở lại app (iPhone hay giữ app chạy ngầm nên không tự tải lại)
-const APP_V='20261130154155';let needReload=false;
+const APP_V='20261130155942';let needReload=false;
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APP_V){const k='nwn-rl-'+j.v,n=+(ls.get(k,0));if(n>=2)return;ls.set(k,n+1);if(/^#(review|game-)/.test(location.hash))needReload=true;else location.reload()}}catch(e){}}
 if(location.protocol==='https:'){addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()});setTimeout(checkVersion,4000);addEventListener('hashchange',()=>{if(needReload&&!/^#(review|game-)/.test(location.hash))location.reload()})}
 if('serviceWorker' in navigator&&location.protocol==='https:'){
