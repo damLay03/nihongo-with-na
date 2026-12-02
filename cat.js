@@ -7,7 +7,7 @@ const C=window.CatSim,N=()=>window.NWN,$=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const hourOf=ts=>new Date(ts).getHours();
 const S=()=>N().S,fmtN=n=>Math.round(n);
-let tab='nha',shopCat='an',timer=null,armed=null,armT=0;
+let timer=null,armed=null,armT=0;
 const dk=(o)=>{const d=new Date();d.setDate(d.getDate()+(o||0));return N().dkey(d)};
 function ensure(){const s=S();s.cbuy=s.cbuy||{};s.cwin=s.cwin||{};s.cres=s.cres||{};s.cgift=s.cgift||{};return s}
 function adv(){const s=ensure();if(!s.cat)return null;C.advance(s,Date.now(),hourOf);return s.cat}
@@ -55,74 +55,223 @@ function bubbleText(c){const now=Date.now(),need=C.need(c),h=new Date().getHours
   if(now-c.care>C.WARN_AFTER)return 'Em bỏ bê nó lâu quá, nó sắp bỏ nhà đi đó!';
   if(need.length)return need[0][1];if(h>=23||h<7)return 'Mụt Ruồi ngủ khò, ruồi vẫn bay vo ve';
   return ['Mụt Ruồi đang lườm em','Nó ngồi đó, răng hô, ngó em','Hôm nay Mụt Ruồi khá ổn','Mụt Ruồi chờ em đi thi đó'][Math.floor(now/600000)%4]}
-// ---------- màn chính ----------
-function view(){const n=N();n.nav('cat');const s=ensure();onStudy();
-  if(!s.cat)return intro();
-  const c=adv();n.save();
-  const tk=tickets().length;
-  const tabs=[['nha','Nhà'],['shop','Cửa hàng'],['tu','Tủ đồ'],['thi','Thi đấu']];
-  n.app.innerHTML=`<div class="stack catv">
-   <div class="top"><div><h1>${esc(c.name)}</h1><div class="muted" style="font-weight:800">Mèo của Na · ${ageText(c)}</div></div><div class="cwal"><span class="pill">${CatIcons.svg('star')}<b id="cbal">${bal()}</b></span><span class="pill">${CatIcons.svg('ticket')}<b>${tk}</b></span></div></div>
-   <div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" aria-selected="${tab===k}" data-ct="${k}">${l}</button>`).join('')}</div>
-   <div id="cbody"></div></div>`;
-  n.app.querySelectorAll('[data-ct]').forEach(b=>b.onclick=()=>{if(tab===b.dataset.ct)return;tab=b.dataset.ct;snd('flip');view()});
-  ({nha:vNha,shop:vShop,tu:vTu,thi:vThi}[tab]||vNha)();
-  gifts();clearInterval(timer);timer=setInterval(()=>{if(location.hash!=='#cat'){clearInterval(timer);return}if(tab==='nha'&&!$('#modalRoot').innerHTML)refresh()},30000)}
 function ageText(c){const d=Math.floor((Date.now()-c.born)/864e5);return d<1?'mới về nhà hôm nay':`về nhà được ${d} ngày`}
 function intro(){const n=N();n.app.innerHTML=`<div class="stack catv"><div class="top"><div><h1>Mèo</h1><div class="muted" style="font-weight:800">Có con mèo đi lạc trước cửa nè</div></div></div>
   <div class="card stack"><div class="cscene live">${room(null,ensure())}<div class="cpet" style="pointer-events:none">${MR.svg({shape:'cao',mood:'buon',flies:5,id:'mri'})}</div></div>
    <h2>Mụt Ruồi</h2><p style="margin:0">Một con mèo trắng đen, răng hô, có mụt ruồi đen ở mép, ruồi bay quanh. Nó lườm em, nhưng có vẻ đói.</p>
    <ul class="cintro"><li>Học thẻ ra sao. Xong mục tiêu ngày thì được thưởng thêm sao và <b>1 vé thi</b>.</li><li>Lấy sao mua đồ ăn, cát, thuốc, đồ chơi cho nó. Nó đói, bẩn, buồn theo giờ thật, cả ban đêm.</li><li>Mua quần áo càng lòe loẹt càng xấu, mang đi <b>thi thời trang</b> kiếm thật nhiều sao.</li><li>Bỏ bê 2 ngày là nó bỏ nhà đi đó.</li></ul>
    <button class="btn wide" id="adopt">Nhận nuôi Mụt Ruồi</button><p class="muted" style="margin:0;font-size:.85rem;text-align:center">Tặng kèm 1 gói hạt và 1 túi cát</p></div></div>`;
-  $('#adopt').onclick=()=>{snd('meo3');const s=ensure(),now=Date.now();s.cat=C.newCat(now);s.cbuy['start-hat']={it:'hat',n:1,p:0,at:now};s.cbuy['start-cat']={it:'cat',n:1,p:0,at:now};n.save();n.sync();tab='nha';view();setTimeout(()=>n.rain(20),200)}}
-function vNha(){const s=ensure(),c=s.cat,el=$('#cbody'),now=Date.now();
-  if(c.away){const wait=c.back?Math.max(0,c.back-now):0;
-    el.innerHTML=`<div class="card stack"><div class="cscene">${room(c,s)}<div class="cnote">${CatIcons.svg('toroi')}</div></div>
-     <h2>Mụt Ruồi bỏ nhà đi rồi</h2><p style="margin:0">Em bỏ bê nó 2 ngày nên nó giận, bỏ đi lang thang. Dán tờ rơi khắp xóm để người ta thấy thì báo về nha.</p>
-     ${c.back?`<p class="pill" style="align-self:flex-start">Đã dán tờ rơi · khoảng ${Math.ceil(wait/60000)} phút nữa có người mang nó về</p>`:`<button class="btn wide" id="flyer">Dán tờ rơi tìm mèo · ${C.FLYER} sao</button><p class="muted" style="margin:0;font-size:.85rem">Có ${bal()} sao. Dán xong khoảng 2 giờ là nó về.</p>`}</div>`;
-    $('#flyer')&&($('#flyer').onclick=()=>{if(bal()<C.FLYER)return snd('no'),N().toast('n05_doi',`Còn thiếu ${C.FLYER-bal()} sao, học thêm vài thẻ nha em`,2600);
-      s.cbuy['toroi-'+uid()]={it:'toroi',n:1,p:C.FLYER,at:now};c.back=now+C.BACK_AFTER;commit();N().sync();snd('paper');view()});return}
-  const warn=now-c.care>C.WARN_AFTER;
-  el.innerHTML=`<div class="card stack">
-   ${warn?`<div class="cwarn">Mụt Ruồi giận vì em bỏ bê. Chăm nó ngay kẻo nó bỏ nhà đi!</div>`:''}
-   <div class="cscene live" id="csc">${room(c,s)}<div class="cbub" id="cbub">${esc(bubbleText(c))}</div><button class="cpet" id="cpet" aria-label="Vuốt ve Mụt Ruồi">${catSVG(c,{id:'mrh'})}</button></div>
-   <div id="cbars">${bars(c)}</div>
-   <div class="cacts">${[['an','Cho ăn','hat'],['choi','Chơi','len'],['ve','Dọn dẹp','cat'],['thuoc','Thuốc','thuoc']].map(([k,l,ic])=>`<button class="cact" data-ca="${k}">${CatIcons.svg(ic)}<span>${l}</span></button>`).join('')}</div>
-   <p class="muted" style="margin:0;font-size:.85rem">Chạm vào Mụt Ruồi để vuốt ve. ${C.owns(s,'may_an')?`Máy cho ăn tự đổ hạt khi nó đói (còn ${C.stock(s,'hat')} bữa).`:'Ban đêm nó vẫn đói, có máy cho ăn tự động thì đỡ lo.'}</p></div>`;
-  if(c.home){delete c.home;commit(false);snd('meo3');N().toast('08_an_mung','Có người thấy tờ rơi, mang Mụt Ruồi về rồi! Chăm nó kỹ nha em',3200)}
-  else if(!vNha.greeted){vNha.greeted=1;const m=C.mood(c,new Date().getHours(),now);setTimeout(()=>snd(m==='ngu'?'ngay':m==='doi'||m==='om'?'meo2':m==='luom'||m==='buon'?'meo':'meo3'),350);if(c.st.c<50)setTimeout(()=>snd('ruoi'),1400)}
-  $('#cpet').onclick=pet;el.querySelectorAll('[data-ca]').forEach(b=>b.onclick=()=>actSheet(b.dataset.ca))}
-function refresh(){const c=adv();if(!c)return;if(c.away)return view();const p=$('#cpet');if(p)p.innerHTML=catSVG(c,{id:'mrh'});const b=$('#cbars');if(b)b.innerHTML=bars(c);const u=$('#cbub');if(u)u.textContent=bubbleText(c)}
-function react(txt,mood){const p=$('#cpet');if(!p)return;const c=S().cat;p.innerHTML=catSVG(c,{id:'mrh',mood:mood||'vui'});p.classList.remove('hop');void p.offsetWidth;p.classList.add('hop');N().floatText(p,txt);
-  const b=$('#cbars');if(b)b.innerHTML=bars(c);const u=$('#cbub');if(u)u.textContent=bubbleText(c);clearTimeout(react.t);react.t=setTimeout(refresh,2600)}
-function pet(){const c=adv(),now=Date.now();if(c.away)return;
-  if(now-(c.pet||0)<20*60000){snd('hiss');N().toast('na03_boi_roi','Mụt Ruồi lườm em: vuốt hoài bực đó, lát nữa nha',2200);react('😾','luom');return}
-  c.st.j=Math.min(100,c.st.j+6);c.pet=now;commit(true);snd('purr');react('+6 vui','vui')}
-// sheet chọn đồ để dùng
-function actSheet(k){const s=ensure(),c=adv(),n=N();const ks=k==='thuoc'?['thuoc']:k==='ve'?['ve']:k==='an'?['an']:['choi'];
-  const list=C.ITEMS.filter(x=>ks.includes(x.k));const now=Date.now();
-  const row=x=>{const perm=x.k==='choi',have=perm?C.owns(s,x.id):C.stock(s,x.id)>0,cdLeft=perm&&c.toy[x.id]?Math.max(0,c.toy[x.id]+x.cd*60000-now):0;
-    return `<div class="sitem row1"><span class="sic">${icon(x.id)}</span><span class="sinf"><b>${esc(x.name)}</b><small>${esc(x.d)}${perm?'':` · còn ${C.stock(s,x.id)}`}</small></span>
-      ${have?`<button class="btn sm" data-use="${x.id}" ${cdLeft?'disabled':''}>${cdLeft?`Chờ ${Math.ceil(cdLeft/60000)} phút`:'Dùng'}</button>`:`<button class="btn ghost sm" data-buy="${x.id}">${x.p} sao</button>`}</div>`};
-  const title={an:'Cho ăn',choi:'Chơi với Mụt Ruồi',ve:'Dọn dẹp',thuoc:'Thuốc men'}[k];
-  n.openSheet(title,`<div class="row" style="justify-content:space-between"><h2>${title}</h2><button class="back" id="cls" aria-label="Đóng">✕</button></div>
-   <p class="muted" style="margin:0;font-weight:700">Có ${bal()} sao · ${k==='an'?`No bụng ${fmtN(c.st.f)}`:k==='ve'?`Sạch sẽ ${fmtN(c.st.c)}`:k==='thuoc'?`Sức khỏe ${fmtN(c.st.h)}`:`Vui vẻ ${fmtN(c.st.j)}`}/100</p>
-   ${list.map(row).join('')}
-   ${k==='thuoc'?`<div class="sitem row1"><span class="sic">${CatIcons.svg('kham')}</span><span class="sinf"><b>Đi khám bác sĩ</b><small>Khỏe lại 100, khỏi ốm liền</small></span><button class="btn ghost sm" id="kham">70 sao</button></div>`:''}`);
-  document.querySelectorAll('[data-use]').forEach(b=>b.onclick=()=>use(b.dataset.use,k));
-  document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{if(buy(b.dataset.buy,b))actSheet(k)});
-  $('#kham')&&($('#kham').onclick=()=>{if(c.st.h>=95)return n.toast('n02_nghiem_tuc','Mụt Ruồi khỏe re, khỏi đi khám nha',2000);if(!confirmTap($('#kham'),'Trả 70 sao?'))return;if(bal()<70)return snd('no'),n.toast('n05_doi','Chưa đủ sao rồi em',2000);
-    s.cbuy['kham-'+uid()]={it:'kham',n:1,p:70,at:Date.now()};c.st.h=100;commit(true);n.closeModal();snd('buy');setTimeout(()=>snd('meo3'),600);react('Khỏe re!','vui');n.sync()})}
-function use(id,k){const s=ensure(),c=adv(),x=C.BY[id],n=N(),now=Date.now(),st=c.st;
-  if(x.k==='choi'){if(!C.owns(s,id))return;if(c.toy[id]&&now-c.toy[id]<x.cd*60000)return;st.j=Math.min(100,st.j+x.j);c.toy[id]=now;commit(true);n.closeModal();snd(id==='laser'?'laser':'squeak');setTimeout(()=>snd('meo3'),500);react(`+${x.j} vui`,'vui');return}
-  if(C.stock(s,id)<=0)return;
-  if(x.k==='an'&&st.f>=95)return n.toast('n02_nghiem_tuc','Mụt Ruồi no căng rồi, không thèm ăn nữa',2000);
-  if(x.k==='ve'&&id==='cat'&&st.c>=95)return n.toast('n02_nghiem_tuc','Khay cát sạch bong rồi nè',2000);
-  if(x.k==='thuoc'&&id==='thuoc'&&st.h>=90)return n.toast('n02_nghiem_tuc','Nó đâu có ốm, để dành thuốc nha',2000);
+  $('#adopt').onclick=()=>{snd('meo3');const s=ensure(),now=Date.now();s.cat=C.newCat(now);s.cbuy['start-hat']={it:'hat',n:1,p:0,at:now};s.cbuy['start-cat']={it:'cat',n:1,p:0,at:now};n.save();n.sync();cur={a:'house',i:1};view();setTimeout(()=>n.rain(20),200)}}
+// ---------- thế giới: các phòng và khu, chạm đồ vật thay nút bấm ----------
+const AREAS={house:{name:'Nhà Na',rooms:['ngu','khach','bep','tam']},pho:{name:'Con phố',rooms:['pho1','pho2']},shop:{name:'Tiệm thú cưng',rooms:['shopA','shopB','shopC']},hall:{name:'Nhà thi đấu',rooms:['hall']}};
+const RNAME={ngu:'Phòng ngủ',khach:'Phòng khách',bep:'Bếp',tam:'Nhà tắm',pho1:'Trước nhà',pho2:'Cuối phố',shopA:'Kệ đồ ăn, vệ sinh',shopB:'Kệ đồ chơi, thiết bị',shopC:'Sạp quần áo',hall:'Sân khấu'};
+const AREA_OF={};for(const [a,v] of Object.entries(AREAS))v.rooms.forEach(r=>AREA_OF[r]=a);
+const BGOF={pho1:'pho',pho2:'pho',shopA:'shop',shopB:'shop',shopC:'shop'};
+const LOCKS={ngu:{p:150,it:'r_ngu',d:'Phòng ngủ có tủ áo to, nệm êm, Mụt Ruồi ngủ ngon hơn'}};
+let cur={a:'house',i:1},panelOpen=false,tipShown=false;
+const roomNow=()=>AREAS[cur.a].rooms[cur.i];
+const unlocked=r=>!LOCKS[r]||C.owns(ensure(),LOCKS[r].it);
+const nightLv=()=>{const h=new Date().getHours();return h>=6&&h<17?0:h>=17&&h<19?1:2};
+// mèo ở đâu: em vừa chăm ở phòng nào thì nó chạy tới đó 10 phút; còn lại đi theo nhu cầu
+function catRoom(c){if(!c||c.away)return null;const now=Date.now();
+  if(c.here&&now-c.here.t<10*60000&&AREA_OF[c.here.r]==='house')return c.here.r;
+  const m=C.mood(c,new Date().getHours(),now);
+  if(m==='ngu')return unlocked('ngu')&&C.owns(ensure(),'nem')?'ngu':'khach';
+  if(c.st.f<30)return 'bep';if(c.st.c<25)return 'tam';
+  const pool=['khach','khach','bep'].concat(unlocked('ngu')?['ngu']:[]);return pool[Math.floor(now/(25*60000))%pool.length]}
+function callCat(r){const c=S().cat;if(!c||c.away)return false;const was=catRoom(c);c.here={r,t:Date.now()};return was!==r}
+// vị trí theo hệ 360x540
+const P=(x,y,w)=>({x,y,w});
+const SPOT={khach:P(120,300,150),bep:P(200,296,130),tam:P(124,392,110),ngu:P(100,300,140)};
+function shelfItems(ids,y,x0,gap,w){return ids.map((id,i)=>({id:'it:'+id,x:x0+i*gap,y,w,art:icon(id),lab:()=>{const x=C.BY[id],s=ensure(),own=(x.k==='choi'||x.k==='may'||x.k==='mac')&&C.owns(s,id);return own?'Có rồi':`${x.p}★`},tap:()=>itemPanel(id)}))}
+function objs(r){const s=ensure(),c=s.cat,o=[],has=id=>C.owns(s,id),gift=Object.entries(s.cgift).find(([k,v])=>!v.seen);
+  if(r==='khach'){o.push({id:'door',x:262,y:222,w:84,art:WArt.obj('door'),lab:()=>'Ra phố',tap:el=>travel('pho',0,el)});
+    o.push({id:'mirror',x:96,y:236,w:44,art:WArt.obj('mirror'),lab:()=>'Gương',tap:()=>wardrobe()});
+    o.push({id:'basket',x:16,y:402,w:96,art:WArt.obj('basket'),lab:()=>'Đồ chơi',tap:()=>toyPanel()});
+    if(has('cay'))o.push({id:'post',x:150,y:226,w:44,art:WArt.obj('post'),tap:()=>{snd('cat');react('Cào cào cào','vui')}});
+    if(has('nem')&&!unlocked('ngu'))o.push({id:'nem',x:200,y:452,w:150,art:WArt.obj('nem'),tap:()=>{callCat('khach');snd('purr');react('Nằm ườn','ngu')}});
+    if(gift)o.push({id:'gift',x:24,y:318,w:62,art:WArt.obj('gift'),cls:'wbounce',lab:()=>'Quà của anh!',tap:el=>openGift(gift[0],el)});
+    if(c&&c.away)o.push({id:'note',x:120,y:420,w:120,art:CatIcons.svg('toroi'),lab:()=>'Mụt Ruồi bỏ đi rồi',tap:()=>{say('Ra bảng tin cuối phố dán tờ rơi tìm nó nha');travel('pho',1)}})}
+  if(r==='bep'){o.push({id:'fridge',x:12,y:180,w:100,art:WArt.obj('fridge'),lab:()=>'Tủ lạnh',tap:()=>stockPanel('Tủ lạnh',['pate','cakho','sua'],'bep')});
+    o.push({id:'bag',x:150,y:402,w:62,art:WArt.obj('bag',{n:C.stock(s,'hat')}),lab:()=>'Hạt khô',drag:'bowl',tap:()=>feed('hat')});
+    o.push({id:'bowl',x:232,y:470,w:104,art:WArt.obj('bowl',{full:c&&c.st.f>60}),lab:()=>'Bát ăn',tap:()=>feed('hat')});
+    if(has('may_an'))o.push({id:'feeder',x:296,y:218,w:52,art:WArt.obj('feeder',{n:C.stock(s,'hat')}),lab:()=>'Máy cho ăn',tap:()=>say(`Máy tự đổ hạt khi nó đói, còn ${C.stock(s,'hat')} bữa`)})}
+  if(r==='tam'){const robo=has('may_cat');o.push({id:'litter',x:8,y:robo?390:446,w:robo?100:108,art:WArt.obj('litter',{robo,dirt:c?(c.st.c<25?2:c.st.c<55?1:0):0}),lab:()=>'Khay cát',tap:()=>clean()});
+    o.push({id:'tub',x:156,y:326,w:196,art:WArt.obj('tub'),lab:()=>'Bồn tắm',tap:el=>bath(el)});
+    o.push({id:'cab',x:252,y:118,w:84,art:WArt.obj('cabinet'),lab:()=>'Tủ thuốc',tap:()=>stockPanel('Tủ thuốc',['vita','thuoc'],'tam')})}
+  if(r==='ngu'){o.push({id:'wardrobe',x:222,y:146,w:124,art:WArt.obj('wardrobe'),lab:()=>'Tủ áo',tap:el=>{el.classList.add('open');snd('door');setTimeout(wardrobe,350)}});
+    o.push({id:'nem',x:120,y:430,w:170,art:WArt.obj('nem',{none:!has('nem')}),lab:()=>has('nem')?'Nệm của Mụt Ruồi':'Chưa có nệm',tap:()=>{if(!has('nem'))return goShop('shopB','nem');callCat('ngu');snd('purr');react('Khò khò','ngu')}})}
+  if(r==='pho1'){o.push({id:'house',x:8,y:196,w:150,art:WArt.obj('house'),lab:()=>'Về nhà',tap:el=>travel('house',1,el)});
+    o.push({id:'petshop',x:176,y:178,w:176,art:WArt.obj('petshop'),lab:()=>'Tiệm thú cưng',tap:el=>{snd('bell');travel('shop',0,el)}})}
+  if(r==='pho2'){o.push({id:'vet',x:14,y:208,w:132,art:WArt.obj('vet'),lab:()=>'Thú y',tap:()=>vetPanel()});
+    o.push({id:'board',x:160,y:268,w:92,art:WArt.obj('board',{flyer:c&&c.away&&c.back}),lab:()=>'Bảng tin',tap:()=>boardPanel()});
+    o.push({id:'sign',x:258,y:268,w:100,art:WArt.obj('sign'),lab:()=>'Đi nhà thi đấu',tap:el=>travel('hall',0,el)})}
+  if(r==='shopA'){o.push(...shelfItems(['hat','pate','cakho','sua'],86,14,86,64),...shelfItems(['cat','tam','vita','thuoc'],226,14,86,64));
+    o.push({id:'keeper',x:220,y:330,w:110,art:WArt.keeper(),deco:1,tap:()=>say('Gâu! Chạm món nào trên kệ để xem nha')});
+    o.push({id:'exit',x:16,y:352,w:62,art:WArt.obj('exit'),lab:()=>'Ra phố',tap:el=>travel('pho',0,el)})}
+  if(r==='shopB'){o.push(...shelfItems(['hop','len','chuot','long','laser'],86,10,68,58),...shelfItems(['cay','nem','may_an','may_cat'],250,14,86,70))}
+  if(r==='shopC'){C.SLOTS.forEach(([k],row)=>{const ids=C.ITEMS.filter(x=>x.k==='mac'&&x.s===k).map(x=>x.id);o.push(...shelfItems(ids,74+row*112,8,49,46))})}
+  if(r==='hall'){const wid=C.weekId(Date.now());o.push({id:'booth',x:16,y:248,w:120,art:WArt.obj('booth'),lab:()=>`Quầy vé · ${tickets().length} vé`,tap:()=>boothPanel()});
+    o.push({id:'poster',x:226,y:112,w:104,art:WArt.obj('poster',{t:C.weekTheme(wid)[1]}),lab:()=>'Giải tuần',tap:()=>weekPanel()});
+    o.push({id:'stage',x:70,y:404,w:220,art:'<svg viewBox="0 0 220 60"></svg>',lab:()=>'Kết quả thi',tap:()=>resultsPanel()});
+    o.push({id:'exit',x:290,y:292,w:60,art:WArt.obj('exit',{t:'Ra phố'}),lab:()=>'Ra phố',tap:el=>travel('pho',1,el)})}
+  return o}
+// ---------- vẽ màn ----------
+function stageSize(){const app=N().app,w0=Math.min(app.clientWidth||360,560),nav=document.querySelector('.nav'),nh=nav&&!nav.hidden?nav.offsetHeight:0,h0=innerHeight-nh-24-58;const w=Math.min(w0,h0*2/3);return [Math.round(w),Math.round(w*1.5)]}
+function view(){const n=N();n.nav('cat');const s=ensure();onStudy();
+  if(!s.cat)return intro();
+  const c=adv();n.save();
+  if(c.home){delete c.home;commit(false);cur={a:'house',i:1};setTimeout(()=>{snd('meo3');n.toast('08_an_mung','Có người thấy tờ rơi, mang Mụt Ruồi về rồi! Chăm nó kỹ nha em',3200)},400)}
+  const [w,h]=stageSize();
+  n.app.innerHTML=`<div class="wv" style="--sw:${w}px;--sh:${h}px"><div class="wstage" id="ws"><div class="wtrack" id="wt"></div>
+   <div class="whud"><div class="wst" id="wst"></div><div class="wwal"><span>${CatIcons.svg('star')}<b id="cbal">${bal()}</b></span><span>${CatIcons.svg('ticket')}<b>${tickets().length}</b></span></div></div>
+   <div class="wfoot"><button class="wmapb" id="wmapb" aria-label="Bản đồ">${MAPICON}</button><div class="wname" id="wname"></div><div class="wdots" id="wdots"></div></div>
+   <button class="wedge l" id="wl" aria-label="Sang trái"></button><button class="wedge r" id="wr" aria-label="Sang phải"></button>
+   <div class="wsay" id="wsay" hidden></div><div class="wlayer" id="wlayer"></div></div></div>`;
+  n.app.querySelector('.wv').appendChild(n.app.querySelector('.wfoot'));
+  draw();bindSwipe();
+  $('#wmapb').onclick=()=>mapPanel();$('#wl').onclick=()=>move(-1);$('#wr').onclick=()=>move(1);
+  clearInterval(timer);timer=setInterval(()=>{if(location.hash!=='#cat'){clearInterval(timer);return}if(!panelOpen)refresh()},30000);
+  if(!tipShown&&!(N().S.cat.tip)){tipShown=true;setTimeout(()=>say('Chạm vào đồ vật để dùng. Vuốt ngang để qua phòng khác nha',4200),700)}}
+const MAPICON='<svg viewBox="0 0 40 40"><path d="M5 9 L15 5 L25 9 L35 5 V31 L25 35 L15 31 L5 35Z" fill="#FFE9A8" stroke="#2A2522" stroke-width="2.4" stroke-linejoin="round"/><path d="M15 5 V31 M25 9 V35" stroke="#2A2522" stroke-width="2"/><circle cx="20" cy="18" r="3.4" fill="#E8604C"/></svg>';
+function roomHTML(r){const s=ensure(),c=s.cat,nl=nightLv(),here=catRoom(c)===r,sp=SPOT[r];
+  const lock=!unlocked(r);
+  const os=lock?[]:objs(r);
+  return `<div class="wroom${lock?' locked':''}" data-r="${r}">${WArt.scene(BGOF[r]||r,nl)}${nl===2&&AREA_OF[r]==='house'?'<div class="wnight"></div>':''}
+   ${os.map((o,i)=>`<button class="wo${o.deco?' deco':''}${o.cls?' '+o.cls:''}" data-oi="${i}" data-oid="${o.id}" style="left:${o.x/3.6}%;top:${o.y/5.4}%;width:${o.w/3.6}%;--hd:${(i*1.3)%5}s" aria-label="${esc(o.lab?o.lab():o.id)}">${o.art}${o.lab?`<span class="wlab">${esc(o.lab())}</span>`:''}</button>`).join('')}
+   ${here&&sp&&!lock?`<button class="wcat live" id="wcat" style="left:${sp.x/3.6}%;top:${sp.y/5.4}%;width:${sp.w/3.6}%" aria-label="Vuốt ve Mụt Ruồi">${catSVG(c,{id:'mrw'+r})}</button>`:''}
+   ${lock?`<button class="wlock" data-unlock="${r}">${CatIcons.svg('kham').replace('#FF3B4E','#FFD23A')}<b>${RNAME[r]} đang khóa</b><small>${esc(LOCKS[r].d)}</small><span class="wprice">Mở phòng · ${LOCKS[r].p}★</span></button>`:''}
+   ${r==='shopA'||r==='shopB'?`<div class="wshelves ${r}"></div>`:''}${r==='shopC'?'<div class="wracks"></div>':''}</div>`}
+function draw(){const rooms=AREAS[cur.a].rooms,t=$('#wt');if(!t)return;
+  t.innerHTML=rooms.map(roomHTML).join('');t.style.transition='none';t.style.transform=`translateX(${-cur.i*100}%)`;
+  rooms.forEach(r=>{const el=t.querySelector(`[data-r="${r}"]`),os=unlocked(r)?objs(r):[];el.querySelectorAll('.wo').forEach(b=>{const o=os[+b.dataset.oi];b.onclick=e=>{if(dragged)return;o.tap&&o.tap(b,e)};if(o.drag)makeDrag(b,o)})});
+  const cat=$('#wcat');if(cat)cat.onclick=()=>{if(!dragged)pet()};
+  t.querySelectorAll('[data-unlock]').forEach(b=>b.onclick=()=>unlockRoom(b.dataset.unlock,b));
+  hud()}
+function hud(){const c=S().cat,rooms=AREAS[cur.a].rooms,r=roomNow();
+  const st=$('#wst');if(st)st.innerHTML=c.away?`<b class="wstn">Mụt Ruồi đi lạc</b>`:[['f','#F2A24F','hat'],['c','#5BA7D9','cat'],['j','#FF7AA8','len'],['h','#43B58A','thuoc']].map(([k,col,ic])=>{const v=Math.round(c.st[k]);return `<span class="wg${v<30?' low':''}" title="${{f:'No',c:'Sạch',j:'Vui',h:'Khỏe'}[k]} ${v}">${CatIcons.svg(ic)}<i><b style="height:${v}%;background:${col}"></b></i></span>`}).join('');
+  const nm=$('#wname');if(nm)nm.innerHTML=`<b>${RNAME[r]}</b><small>${AREAS[cur.a].name}${catRoom(c)&&catRoom(c)!==r&&cur.a==='house'?` · Mụt Ruồi đang ở ${RNAME[catRoom(c)].toLowerCase()}`:''}</small>`;
+  const d=$('#wdots');if(d){d.innerHTML=rooms.length>1?rooms.map((x,i)=>`<button aria-label="${RNAME[x]}" aria-current="${i===cur.i}" data-gi="${i}">${catRoom(c)===x?'🐾':''}</button>`).join(''):'';d.querySelectorAll('[data-gi]').forEach(b=>b.onclick=()=>go(+b.dataset.gi))}
+  const L=$('#wl'),R=$('#wr');if(L)L.hidden=cur.i===0;if(R)R.hidden=cur.i===rooms.length-1;
+  const e=$('#cbal');if(e)e.textContent=bal()}
+function refresh(){const c=adv();if(!c)return;draw()}
+// ---------- đi lại ----------
+function go(i,silent){const rooms=AREAS[cur.a].rooms;i=Math.max(0,Math.min(rooms.length-1,i));if(i===cur.i&&!silent){slideTo();return}
+  cur.i=i;if(!silent)snd('step');slideTo();hud()}
+function slideTo(){const t=$('#wt');if(!t)return;t.style.transition='transform .5s cubic-bezier(.3,.8,.3,1)';t.style.transform=`translateX(${-cur.i*100}%)`}
+function move(d){go(cur.i+d)}
+function travel(a,i,el){const ws=$('#ws');if(!ws)return;snd('door');if(el)el.classList.add('open');
+  const ir=document.createElement('div');ir.className='wiris';ws.appendChild(ir);
+  setTimeout(()=>{cur={a,i:i||0};draw();snd('step');ir.classList.add('out');setTimeout(()=>ir.remove(),520)},520)}
+function goShop(room,id){const rs=AREAS.shop.rooms;travel('shop',rs.indexOf(room));if(id)setTimeout(()=>itemPanel(id),1100)}
+let dragged=false;
+function bindSwipe(){const ws=$('#ws'),t=$('#wt');let x0=null,y0=0,dx=0,on=false,id=null;
+  ws.addEventListener('pointerdown',e=>{if(panelOpen||e.target.closest('.wpanel,.wfoot,.whud'))return;x0=e.clientX;y0=e.clientY;dx=0;on=false;dragged=false;id=e.pointerId});
+  ws.addEventListener('pointermove',e=>{if(x0==null||e.pointerId!==id||ws.classList.contains('dragging'))return;dx=e.clientX-x0;
+    if(!on&&Math.abs(dx)>12&&Math.abs(dx)>Math.abs(e.clientY-y0)){on=true;dragged=true;t.style.transition='none'}
+    if(on)t.style.transform=`translateX(calc(${-cur.i*100}% + ${dx}px))`});
+  const end=()=>{if(x0==null)return;x0=null;if(on){const n=AREAS[cur.a].rooms.length;if(dx<-60&&cur.i<n-1)go(cur.i+1);else if(dx>60&&cur.i>0)go(cur.i-1);else slideTo()}setTimeout(()=>{dragged=false},30)};
+  ws.addEventListener('pointerup',end);ws.addEventListener('pointercancel',end);
+  addEventListener('resize',onResize)}
+function onResize(){if(location.hash!=='#cat'){removeEventListener('resize',onResize);return}const v=document.querySelector('.wv');if(!v)return;const [w,h]=stageSize();v.style.setProperty('--sw',w+'px');v.style.setProperty('--sh',h+'px')}
+// kéo bao hạt thả vào bát
+function makeDrag(b,o){let sx,sy,on=false;b.style.touchAction='none';
+  b.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;on=false;b.setPointerCapture(e.pointerId);e.stopPropagation()});
+  b.addEventListener('pointermove',e=>{if(sx==null)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(!on&&Math.hypot(dx,dy)>8){on=true;dragged=true;b.classList.add('drag');$('#ws').classList.add('dragging')}if(on)b.style.transform=`translate(${dx}px,${dy}px) rotate(${Math.max(-40,Math.min(40,dx/3))}deg)`});
+  b.addEventListener('pointerup',e=>{if(sx==null)return;sx=null;const ws=$('#ws');ws&&ws.classList.remove('dragging');
+    if(on){const tg=b.parentNode.querySelector(`[data-oid="${o.drag}"]`),r=tg&&tg.getBoundingClientRect(),hit=r&&e.clientX>r.left-20&&e.clientX<r.right+20&&e.clientY>r.top-30&&e.clientY<r.bottom+20;
+      b.classList.remove('drag');b.style.transform='';if(hit){b.classList.add('pour');setTimeout(()=>b.classList.remove('pour'),700);o.tap(b)}else snd('flip');setTimeout(()=>{dragged=false},50)}})}
+// ---------- mèo phản ứng ----------
+function say(t,ms){const el=$('#wsay');if(!el)return;el.textContent=t;el.hidden=false;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>{el.hidden=true},ms||2600)}
+function react(txt,mood,walked){const c=S().cat;draw();const p=$('#wcat');if(!p)return;p.innerHTML=catSVG(c,{id:'mrr',mood:mood||'vui'});if(walked)p.classList.add('walkin');else{p.classList.remove('hop');void p.offsetWidth;p.classList.add('hop')}
+  N().floatText(p,txt);clearTimeout(react.t);react.t=setTimeout(()=>{const q=$('#wcat');if(q)q.innerHTML=catSVG(S().cat,{id:'mrw'})},2600)}
+function pet(){const c=adv(),now=Date.now();if(!c||c.away)return;
+  if(now-(c.pet||0)<20*60000){snd('hiss');say('Mụt Ruồi lườm em: vuốt hoài bực đó, lát nữa nha');react('😾','luom');return}
+  c.st.j=Math.min(100,c.st.j+6);c.pet=now;commit(true);snd('purr');react('+6 vui ♥','vui')}
+function apply(id){const s=ensure(),c=adv(),x=C.BY[id],now=Date.now(),st=c.st;
   if(x.f)st.f=Math.min(100,st.f+x.f);if(x.c)st.c=Math.min(100,st.c+x.c);if(x.j)st.j=Math.max(0,Math.min(100,st.j+x.j));if(x.h)st.h=Math.min(100,st.h+x.h);
-  if(x.k==='an')c.lastFeed=now;c.used[id]=(c.used[id]||0)+1;commit(true);n.closeModal();
-  if(x.k==='an'){snd('an');setTimeout(()=>snd('meo3'),900)}else if(id==='tam'){snd('nuoc');setTimeout(()=>snd('meo2'),700)}else if(id==='cat')snd('cat');else{snd('thuoc');setTimeout(()=>snd('meo'),700)}
-  react(x.k==='an'?`Măm măm +${x.f}`:x.k==='ve'?(id==='tam'?'Ướt nhẹp! Sạch bong':'Sạch +60'):`Khỏe +${x.h}`,id==='tam'?'luom':'vui')}
+  if(x.k==='an')c.lastFeed=now;c.used[id]=(c.used[id]||0)+1}
+function need(id){const x=C.BY[id],perm=x.k==='choi'||x.k==='may';snd('no');
+  panel(perm?'Chưa có':'Hết rồi',`<div class="wdet"><span class="sic big">${icon(id)}</span><p>${perm?`Nhà chưa có ${esc(x.name.toLowerCase())}.`:`Hết ${esc(x.name.toLowerCase())} rồi.`} Tiệm thú cưng ngoài phố có bán, ${x.p}★.</p><button class="wprice" id="wgo">Đi tiệm mua</button></div>`,'tag');
+  $('#wgo').onclick=()=>{panelClose();goShop(['hop','len','chuot','long','laser','cay','nem','may_an','may_cat'].includes(id)?'shopB':'shopA',id)}}
+function feed(id){const s=ensure(),c=adv();if(!c||c.away)return say('Mụt Ruồi đi lạc rồi, ăn ai đâu');
+  if(C.stock(s,id)<=0)return need(id);if(c.st.f>=95)return say('Mụt Ruồi no căng rồi, không thèm ăn nữa');
+  const came=callCat('bep');apply(id);commit(true);panelClose();snd('an');setTimeout(()=>snd('meo3'),900);react(`Măm măm +${C.BY[id].f}`,'vui',came)}
+function clean(){const s=ensure(),c=adv();if(!c||c.away)return;if(c.st.c>=95)return say('Khay cát sạch bong rồi nè');if(C.stock(s,'cat')<=0)return need('cat');
+  apply('cat');commit(true);snd('cat');const l=document.querySelector('[data-oid="litter"]');if(l){l.classList.add('scoop')}react('Sạch +60','binh')}
+function bath(el){const s=ensure(),c=adv();if(!c||c.away)return;if(C.stock(s,'tam')<=0)return need('tam');if(c.st.c>=95)return say('Nó sạch rồi, tắm nữa nó cào em đó');
+  const came=callCat('tam');apply('tam');commit(true);snd('nuoc');setTimeout(()=>snd('meo2'),700);draw();const t=document.querySelector('[data-oid="tub"]');if(t)t.innerHTML=WArt.obj('tub',{foam:1});react('Ướt nhẹp! Sạch bong','luom',came)}
+function useStock(id,room){const s=ensure(),c=adv(),x=C.BY[id];if(!c||c.away)return;if(C.stock(s,id)<=0)return need(id);
+  if(x.k==='an')return feed(id);
+  if(id==='thuoc'&&c.st.h>=90){return say('Nó đâu có ốm, để dành thuốc nha')}
+  const came=callCat(room);apply(id);commit(true);panelClose();snd('thuoc');setTimeout(()=>snd('meo'),700);react(`Khỏe +${x.h}`,'vui',came)}
+function playToy(id){const s=ensure(),c=adv(),x=C.BY[id],now=Date.now();if(!c||c.away)return;
+  if(!C.owns(s,id))return need(id);if(c.toy[id]&&now-c.toy[id]<x.cd*60000)return say(`Mụt Ruồi chán ${x.name.toLowerCase()} rồi, ${Math.ceil((c.toy[id]+x.cd*60000-now)/60000)} phút nữa chơi lại`);
+  const came=callCat(roomNow()==='ngu'||roomNow()==='khach'?roomNow():'khach');c.st.j=Math.min(100,c.st.j+x.j);c.toy[id]=now;commit(true);panelClose();
+  if(AREA_OF[roomNow()]!=='house'||!['khach','ngu'].includes(roomNow()))cur={a:'house',i:1};draw();
+  snd(id==='laser'?'laser':'squeak');setTimeout(()=>snd('meo3'),500);
+  const p=$('#wcat');if(p){const t=document.createElement('div');t.className='wtoy';t.innerHTML=icon(id);p.parentNode.appendChild(t);setTimeout(()=>t.remove(),1800)}
+  react(`+${x.j} vui`,'vui',came)}
+// ---------- bảng trong thế giới (thay sheet) ----------
+function panel(title,html,cls){panelClose();const l=$('#wlayer');if(!l)return;panelOpen=true;
+  l.innerHTML=`<div class="wpanel ${cls||''}" role="dialog" aria-label="${esc(title)}"><div class="wph"><b>${esc(title)}</b><button class="wx" id="wx" aria-label="Đóng">✕</button></div><div class="wpb">${html}</div></div>`;
+  l.classList.add('on');$('#wx').onclick=panelClose;l.onclick=e=>{if(e.target===l)panelClose()};snd('flip')}
+function panelClose(){const l=$('#wlayer');if(l){l.innerHTML='';l.classList.remove('on')}panelOpen=false}
+function stockPanel(title,ids,room){const s=ensure();
+  panel(title,`<div class="wgrid">${ids.map(id=>{const x=C.BY[id],n=C.stock(s,id);return `<button class="wit2${n?'':' empty'}" data-u="${id}"><span class="sic">${icon(id)}</span><b>${esc(x.name)}</b><small>${n?`còn ${n} · ${esc(x.d)}`:'hết rồi · chạm để đi mua'}</small></button>`}).join('')}</div>`,'fridge');
+  document.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{const id=b.dataset.u;if(!C.stock(ensure(),id)){panelClose();return need(id)}useStock(id,room)})}
+function toyPanel(){const s=ensure(),c=S().cat,now=Date.now(),toys=C.ITEMS.filter(x=>x.k==='choi');
+  panel('Giỏ đồ chơi',`<div class="wgrid">${toys.map(x=>{const own=C.owns(s,x.id),cd=own&&c.toy[x.id]?Math.max(0,c.toy[x.id]+x.cd*60000-now):0;return `<button class="wit2${own?'':' empty'}" data-t="${x.id}"><span class="sic">${icon(x.id)}</span><b>${esc(x.name)}</b><small>${!own?`chưa có · ${x.p}★ ở tiệm`:cd?`nghỉ ${Math.ceil(cd/60000)} phút`:esc(x.d)}</small></button>`}).join('')}</div>`,'basket');
+  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const id=b.dataset.t;if(!C.owns(ensure(),id)){panelClose();return goShop('shopB',id)}playToy(id)})}
+function itemPanel(id){const s=ensure(),x=C.BY[id],perm=x.k==='choi'||x.k==='may'||x.k==='mac',own=perm&&C.owns(s,id);
+  panel(x.name,`<div class="wdet"><span class="sic big">${icon(id)}</span><p>${esc(x.k==='mac'?`${x.pt} điểm thời trang. Mặc vô càng lòe loẹt càng được điểm.`:x.d)}${x.pack?`<br><small>${esc(x.pack)}${x.n?` · nhà còn ${C.stock(s,id)}`:''}</small>`:''}</p>
+   ${own?`<span class="wprice done">Nhà có rồi</span>`:`<button class="wprice" id="wbuy">Mua · ${x.p}★</button><small class="wbal">Em có ${bal()} sao</small>`}</div>`,'tag');
+  const b=$('#wbuy');if(b)b.onclick=()=>{if(buy(id,b)){panelClose();draw();const it=document.querySelector(`[data-oid="it:${id}"]`);if(it){it.classList.add('bought');N().floatText(it,'Đã mua!')}}}}
+function vetPanel(){const c=adv();if(!c)return;
+  panel('Phòng khám thú y',`<div class="wdet"><span class="sic big">${CatIcons.svg('kham')}</span><p>Bác sĩ khám tổng quát, chích thuốc. Sức khỏe về 100, khỏi ốm liền.<br><small>Sức khỏe Mụt Ruồi bây giờ: ${Math.round(c.st.h)}/100</small></p><button class="wprice" id="wkham">Khám · 70★</button><small class="wbal">Em có ${bal()} sao</small></div>`,'tag');
+  $('#wkham').onclick=()=>{const b=$('#wkham');if(c.away)return say('Mụt Ruồi đi lạc, đâu có ở đây mà khám');if(c.st.h>=95)return say('Mụt Ruồi khỏe re, khỏi khám nha');if(bal()<70){snd('no');return say(`Còn thiếu ${70-bal()} sao nữa`)}
+    if(!confirmTap(b,'Chắc chưa? Chạm lần nữa'))return;const s=ensure();s.cbuy['kham-'+uid()]={it:'kham',n:1,p:70,at:Date.now()};c.st.h=100;commit(true);N().sync();panelClose();snd('buy');setTimeout(()=>snd('meo3'),600);say('Bác sĩ chích một mũi, Mụt Ruồi khỏe re rồi!',3000);hud()}}
+function boardPanel(){const s=ensure(),c=adv(),now=Date.now();
+  if(!c.away)return panel('Bảng tin khu phố',`<div class="wdet"><p>Bảng tin dán đủ thứ: tìm chó lạc, bán xe đạp, học thêm tiếng Nhật.<br><small>Nếu Mụt Ruồi bỏ nhà đi thì dán tờ rơi tìm nó ở đây.</small></p></div>`,'tag');
+  if(c.back)return panel('Bảng tin khu phố',`<div class="wdet"><span class="sic big">${CatIcons.svg('toroi')}</span><p>Tờ rơi đã dán. Khoảng ${Math.max(1,Math.ceil((c.back-now)/60000))} phút nữa có người mang Mụt Ruồi về.</p></div>`,'tag');
+  panel('Dán tờ rơi tìm mèo',`<div class="wdet"><span class="sic big">${CatIcons.svg('toroi')}</span><p>Em bỏ bê Mụt Ruồi 2 ngày nên nó giận bỏ đi lang thang. Dán tờ rơi khắp xóm, khoảng 2 giờ là có người mang về.</p><button class="wprice" id="wfly">Dán tờ rơi · ${C.FLYER}★</button><small class="wbal">Em có ${bal()} sao</small></div>`,'tag');
+  $('#wfly').onclick=()=>{if(bal()<C.FLYER){snd('no');return say(`Còn thiếu ${C.FLYER-bal()} sao, học thêm vài thẻ nha em`)}
+    s.cbuy['toroi-'+uid()]={it:'toroi',n:1,p:C.FLYER,at:Date.now()};c.back=Date.now()+C.BACK_AFTER;commit();N().sync();snd('paper');panelClose();draw();say('Dán xong rồi! Chờ người ta báo về nha',3000)}}
+function unlockRoom(r,b){const L=LOCKS[r];if(bal()<L.p){snd('no');return say(`Mở ${RNAME[r].toLowerCase()} cần ${L.p} sao, em còn thiếu ${L.p-bal()}`,3000)}
+  const pr=b.querySelector('.wprice');if(!confirmTap(pr,'Chạm lần nữa để mở'))return;
+  const s=ensure();s.cbuy['room-'+r]={it:L.it,n:1,p:L.p,at:Date.now()};commit(false);N().sync();snd('fanfare');N().rain(24);draw();say(`Mở ${RNAME[r].toLowerCase()} rồi!`,3000)}
+// ---------- tủ đồ ----------
+function wardrobe(){const s=ensure(),c=adv(),wid=C.weekId(Date.now()),[th,thName]=C.weekTheme(wid),sc=C.outfitScore(c.wear,null),scT=C.outfitScore(c.wear,th);
+  panel('Tủ áo của Mụt Ruồi',`<div class="wmir"><div class="wmirc live">${catSVG(c,{id:'mrm',mood:'binh',flies:1})}</div><div><b class="wpts">${sc.pt} điểm</b><small>${sc.sets.length?'Đủ bộ '+esc(sc.sets.join(', '))+'<br>':''}Giải tuần “${esc(thName)}”: ${scT.pt} điểm</small></div></div>
+   ${C.SLOTS.map(([k,l])=>`<div class="wslot"><b>${l}</b><div class="wrow">${['',...C.ITEMS.filter(x=>x.k==='mac'&&x.s===k).map(x=>x.id)].map(id=>{const own=!id||C.owns(s,id),x=C.BY[id];return `<button class="wit${own?'':' lk'}" aria-pressed="${id?c.wear[k]===id:!c.wear[k]}" data-w="${k}:${id}">${id?MR.icon(id):'<span class="wnone">✕</span>'}<small>${!id?'bỏ':own?x.pt+' đ':x.p+'★'}</small></button>`}).join('')}</div></div>`).join('')}`,'wardrobe');
+  document.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const [k,id]=b.dataset.w.split(':');
+    if(id&&!C.owns(ensure(),id)){panelClose();return goShop('shopC',id)}
+    if(id)c.wear[k]=id;else delete c.wear[k];commit(false);snd(id?'wear':'flip');const sy=document.querySelector('.wpb').scrollTop;wardrobe();document.querySelector('.wpb').scrollTop=sy})}
+// ---------- nhà thi đấu ----------
+function boothPanel(){const s=ensure(),c=adv(),tk=tickets(),top=topTier(),G=N().dayGoal(),gd=s.cwin['g:'+dk(0)]!=null;
+  const block=c.away?'Mụt Ruồi đang đi lạc, tìm nó về trước đã':c.st.h<40?'Mụt Ruồi đang ốm, cho uống thuốc rồi mới thi được':'';
+  panel('Quầy bán vé',`<p class="wnote">Em có <b>${tk.length} vé</b>. ${gd?'Hôm nay em lấy vé rồi.':`Học xong mục tiêu hôm nay (còn ${G.left} thẻ) là được 1 vé.`} Vé giữ 3 ngày.</p>${block?`<p class="wwarn">${block}</p>`:''}
+   ${C.TIERS.map((t,i)=>{const open=i<=top;return `<button class="wtier${open?'':' lk'}" data-run="${i}" ${open&&tk.length&&!block?'':'disabled'}><b>${t.name}</b><small>${open?`Nhất ${t.prize[0]}★ · nhì ${t.prize[1]}★ · ba ${t.prize[2]}★`:'Vào top 3 cấp dưới để mở'}</small><span>${open?'1 vé':'🔒'}</span></button>`}).join('')}`,'booth');
+  document.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>{panelClose();run(b.dataset.run)})}
+function weekPanel(){const s=ensure(),c=adv(),top=topTier(),wid=C.weekId(Date.now()),[th,thName]=C.weekTheme(wid),wk=s.cres['w:'+wid],daysLeft=7-((new Date().getDay()+6)%7);
+  const block=c.away?'Mụt Ruồi đang đi lạc':c.st.h<40?'Mụt Ruồi đang ốm':'';
+  panel('Giải lớn tuần này',`<div class="wdet"><span class="sic big">${WArt.obj('poster',{t:thName})}</span><p><b>${esc(thName)}</b> · cấp ${C.TIERS[top].name}<br>Đồ hợp chủ đề nhân 1,6 điểm. Nhất được ${Math.round(C.TIERS[top].prize[0]*2.5)}★. Không cần vé, mỗi tuần 1 lần, còn ${daysLeft} ngày.</p>
+   ${wk?`<span class="wprice done">Đã thi: hạng ${wk.rank} · +${wk.prize}★</span>`:block?`<p class="wwarn">${block}</p>`:`<button class="wprice" id="wweek">Lên sàn diễn</button>`}</div>`,'tag');
+  const b=$('#wweek');if(b)b.onclick=()=>{panelClose();run('w')}}
+function resultsPanel(){const s=ensure(),recent=Object.values(s.cres).sort((a,b)=>b.at-a.at).slice(0,8);
+  panel('Kết quả thi',recent.length?recent.map(r=>`<div class="wres"><span>${r.kind==='w'?'Giải tuần':C.TIERS[r.tier].name} · ${new Date(r.at).toLocaleDateString('vi-VN',{day:'numeric',month:'numeric'})}<small>${r.score} điểm</small></span><b>Hạng ${r.rank} · +${r.prize}★</b></div>`).join(''):'<p class="wnote">Mụt Ruồi chưa thi lần nào. Ra quầy vé mua vé nha.</p>','tag')}
+// ---------- bản đồ ----------
+function mapPanel(){const c=S().cat,cr=catRoom(c);
+  const zones=[['house','Nhà Na',AREAS.house.rooms],['pho','Con phố',AREAS.pho.rooms],['shop','Tiệm thú cưng',AREAS.shop.rooms],['hall','Nhà thi đấu',AREAS.hall.rooms]];
+  const soon=['Sân vườn','Tiệm nội thất','Tiệm cây giống','Spa mèo','Chợ cá','Công viên','Gác mái'];
+  panel('Bản đồ',`<div class="wmap">${zones.map(([a,n,rs])=>`<div class="wmz"><b>${n}</b><div>${rs.map((r,i)=>`<button data-ma="${a}:${i}" aria-current="${cur.a===a&&cur.i===i}">${RNAME[r]}${cr===r?' 🐾':''}${unlocked(r)?'':' 🔒'}</button>`).join('')}</div></div>`).join('')}
+   <div class="wmz soon"><b>Sắp mở</b><div>${soon.map(x=>`<span>${x}</span>`).join('')}</div></div></div>`,'map');
+  document.querySelectorAll('[data-ma]').forEach(b=>b.onclick=()=>{const [a,i]=b.dataset.ma.split(':');panelClose();if(a===cur.a)go(+i);else travel(a,+i)})}
+// ---------- quà anh tặng: hộp quà nằm ở phòng khách ----------
+function openGift(k,el){const s=ensure(),v=s.cgift[k],x=C.BY[v.it],n=N();if(el)el.classList.add('open');snd('gift');
+  setTimeout(()=>{panel('Quà của anh',`<div class="wdet">${x?`<span class="sic big">${icon(v.it)}</span><p><b>${esc(x.name)}${v.n>1?' × '+v.n:''}</b></p>`:''}${v.stars?`<p><b>+${v.stars}★</b></p>`:''}${v.msg?`<p class="wmsg">“${esc(v.msg)}”</p>`:''}<button class="wprice" id="gok">Nhận quà</button></div>`,'tag');
+    $('#gok').onclick=()=>{v.seen=Date.now();n.save();n.sync();panelClose();n.rain(18);draw()}},450)}
+
 // mua: chạm 2 lần cho chắc
 function confirmTap(btn,txt){const now=Date.now();if(armed===btn&&now-armT<3500){armed=null;return true}if(armed&&armed!==btn&&armed._t)armed.textContent=armed._t;armed=btn;armT=now;btn._t=btn.textContent;btn.textContent=txt;setTimeout(()=>{if(armed===btn){btn.textContent=btn._t;armed=null}},3500);return false}
 function buy(id,btn){const s=ensure(),x=C.BY[id],n=N();if(!x)return false;
@@ -131,43 +280,6 @@ function buy(id,btn){const s=ensure(),x=C.BY[id],n=N();if(!x)return false;
   if(btn&&!confirmTap(btn,`Mua ${x.p} sao?`)){snd('flip');return false}
   s.cbuy['b-'+uid()]={it:id,n:1,p:x.p,at:Date.now()};if(s.cat)s.cat.mod=Date.now();n.save();n.sync();snd('buy');
   n.toast('g1_cuoi_vui',x.k==='mac'?`Mua ${x.name} rồi! Vô Tủ đồ mặc cho Mụt Ruồi nha`:`Mua ${x.name} rồi!`,2000);return true}
-// ---------- cửa hàng ----------
-function vShop(){const s=ensure(),el=$('#cbody');const cats=[['an','Đồ ăn'],['ve','Vệ sinh'],['thuoc','Thuốc'],['choi','Đồ chơi'],['may','Thiết bị'],['mac','Quần áo']];
-  const list=C.ITEMS.filter(x=>x.k===shopCat);
-  el.innerHTML=`<div class="stack"><div class="chips">${cats.map(([k,l])=>`<button class="chip" aria-pressed="${shopCat===k}" data-sc="${k}">${l}</button>`).join('')}</div>
-   ${shopCat==='mac'?`<p class="muted" style="margin:0;font-size:.88rem;font-weight:700">Đồ càng lòe loẹt càng xấu thì càng nhiều điểm thời trang. Mặc đủ bộ được nhân điểm.</p>`:''}
-   <div class="shopg">${list.map(x=>{const own=(x.k==='choi'||x.k==='may'||x.k==='mac')&&C.owns(s,x.id);
-     return `<div class="sitem"><span class="sic">${icon(x.id)}</span><b>${esc(x.name)}</b><small>${x.k==='mac'?`${x.pt} điểm thời trang`:esc(x.d)}${x.pack?' · '+esc(x.pack):''}${x.n?` · còn ${C.stock(s,x.id)}`:''}</small>
-       ${own?`<span class="pill" style="align-self:center">Đã có</span>`:`<button class="btn sm${bal()<x.p?' ghost':''}" data-buy="${x.id}">${CatIcons.svg('star')} ${x.p}</button>`}</div>`}).join('')}</div></div>`;
-  el.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{shopCat=b.dataset.sc;vShop()});
-  el.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{if(buy(b.dataset.buy,b)){vShop();const e=$('#cbal');if(e)e.textContent=bal()}})}
-// ---------- tủ đồ ----------
-function vTu(){const s=ensure(),c=adv(),el=$('#cbody'),wid=C.weekId(Date.now()),[th,thName]=C.weekTheme(wid);
-  const sc=C.outfitScore(c.wear,null),scT=C.outfitScore(c.wear,th);
-  el.innerHTML=`<div class="card stack"><div class="cscene sm live">${room(c,s)}<div class="cpet" style="pointer-events:none">${catSVG(c,{id:'mrw',mood:'binh'})}</div></div>
-   <div class="row" style="justify-content:space-between"><h3>Điểm thời trang</h3><span class="pill">${sc.pt} điểm${sc.sets.length?' · đủ bộ '+sc.sets.join(', '):''}</span></div>
-   <p class="muted" style="margin:0;font-size:.85rem;font-weight:700">Chủ đề giải tuần này: <b>${esc(thName)}</b>. Đồ hợp chủ đề được nhân 1,6 (mặc bộ này thi giải tuần được ${scT.pt} điểm).</p></div>
-   ${C.SLOTS.map(([k,l])=>{const items=C.ITEMS.filter(x=>x.k==='mac'&&x.s===k);return `<div class="card stack"><h3>${l}</h3><div class="wrow">
-     <button class="wit" aria-pressed="${!c.wear[k]}" data-w="${k}:">Không mặc</button>
-     ${items.map(x=>{const own=C.owns(s,x.id);return `<button class="wit${own?'':' lk'}" aria-pressed="${c.wear[k]===x.id}" data-w="${k}:${x.id}" ${own?'':`data-need="${x.id}"`}>${MR.icon(x.id)}<small>${own?x.pt+' điểm':x.p+' sao'}</small></button>`}).join('')}</div></div>`}).join('')}`;
-  el.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{if(b.dataset.need){shopCat='mac';tab='shop';N().toast('n02_nghiem_tuc','Món này chưa có, mua ở Cửa hàng nha',1800);return view()}
-    const [k,id]=b.dataset.w.split(':');if(id)c.wear[k]=id;else delete c.wear[k];commit(false);snd(id?'wear':'flip');vTu()})}
-// ---------- thi đấu ----------
-function vThi(){const s=ensure(),c=adv(),el=$('#cbody'),tk=tickets(),top=topTier(),wid=C.weekId(Date.now()),[th,thName]=C.weekTheme(wid),wk=s.cres['w:'+wid];
-  const block=c.away?'Mụt Ruồi đang đi lạc, tìm nó về trước đã':c.st.h<40?'Mụt Ruồi đang ốm, cho uống thuốc rồi mới thi được':'';
-  const G=N().dayGoal(),gd=s.cwin['g:'+dk(0)]!=null;
-  const daysLeft=7-((new Date().getDay()+6)%7);
-  const recent=Object.entries(s.cres).sort((a,b)=>b[1].at-a[1].at).slice(0,6);
-  el.innerHTML=`<div class="stack">
-   <div class="card stack"><div class="row" style="justify-content:space-between"><h3>Vé thi</h3><span class="pill">${CatIcons.svg('ticket')} ${tk.length} vé</span></div>
-    <p class="muted" style="margin:0;font-size:.88rem;font-weight:700">${gd?'Hôm nay em lấy vé rồi.':`Học xong mục tiêu hôm nay (còn ${G.left} thẻ) là được 1 vé.`} Vé giữ được 3 ngày.</p>${block?`<div class="cwarn">${block}</div>`:''}</div>
-   <div class="card stack cweek"><div class="row" style="justify-content:space-between"><h3>Giải lớn tuần này</h3><span class="pill">còn ${daysLeft} ngày</span></div>
-    <p style="margin:0"><b>${esc(thName)}</b> · cấp ${C.TIERS[top].name}. Đồ hợp chủ đề nhân 1,6 điểm. Thưởng hạng nhất ${Math.round(C.TIERS[top].prize[0]*2.5)} sao. Không cần vé, mỗi tuần thi 1 lần.</p>
-    ${wk?`<p class="pill" style="align-self:flex-start">Đã thi: hạng ${wk.rank} · +${wk.prize} sao</p>`:`<button class="btn wide" data-run="w" ${block?'disabled':''}>Lên sàn diễn giải tuần</button>`}</div>
-   <div class="card stack"><h3>Giải hằng ngày</h3>${C.TIERS.map((t,i)=>{const open=i<=top;const best=Math.min(...Object.values(s.cres).filter(r=>r.tier===i).map(r=>r.rank),99);
-     return `<div class="tier${open?'':' lk'}"><span><b>${t.name}</b><small>${open?`Nhất ${t.prize[0]} · nhì ${t.prize[1]} · ba ${t.prize[2]} sao${best<99?` · tốt nhất hạng ${best}`:''}`:'Vào top 3 cấp dưới để mở'}</small></span>${open?`<button class="btn sm" data-run="${i}" ${tk.length&&!block?'':'disabled'}>Thi · 1 vé</button>`:'<span class="pill">Khóa</span>'}</div>`}).join('')}</div>
-   ${recent.length?`<div class="card stack"><h3>Lần thi gần đây</h3>${recent.map(([k,r])=>`<div class="switch"><span>${r.kind==='w'?'Giải tuần':C.TIERS[r.tier].name} · ${new Date(r.at).toLocaleDateString('vi-VN',{day:'numeric',month:'numeric'})}<br><small class="muted">${r.score} điểm</small></span><span class="pill">Hạng ${r.rank} · +${r.prize}</span></div>`).join('')}</div>`:''}</div>`;
-  el.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>run(b.dataset.run))}
 function run(which){const s=ensure(),c=adv(),now=Date.now();if(c.away||c.st.h<40)return;
   const week=which==='w',wid=C.weekId(now),tier=week?topTier():+which;
   let tk=null;if(week){if(s.cres['w:'+wid])return}else{const t=tickets();if(!t.length)return;tk=t[0];if(tier>topTier())return}
@@ -207,13 +319,6 @@ function catwalk(r){const n=N(),T=C.TIERS[r.tier],all=r.rivals.map((x,i)=>({name
      <button class="btn wide" id="cwok">${CatIcons.svg('star')} Nhận ${r.prize} sao</button></div>`;
     $('#cwok').onclick=()=>{snd('coin');root.remove();view()}};
   $('#cws').onclick=results;step()}
-// ---------- quà anh tặng ----------
-function gifts(){const s=ensure();const g=Object.entries(s.cgift).filter(([k,v])=>!v.seen).sort((a,b)=>a[1].at-b[1].at)[0];if(!g||$('#modalRoot').innerHTML)return;
-  const [k,v]=g,x=C.BY[v.it],n=N();
-  n.openSheet('Quà của anh',`<div class="row" style="justify-content:space-between"><h2>Anh gửi quà cho Mụt Ruồi!</h2><button class="back" id="cls" aria-label="Đóng">✕</button></div>
-   <div class="gfrow">${x?`<span class="sic">${icon(v.it)}</span><b>${esc(x.name)}${v.n>1?' × '+v.n:''}</b>`:''}${v.stars?`<span class="sic">${CatIcons.svg('star')}</span><b>${v.stars} sao</b>`:''}</div>
-   ${v.msg?`<div class="bubble" style="margin:0">${esc(v.msg)}</div>`:''}<button class="btn wide" id="gok">Nhận quà</button>`);
-  const ok=()=>{v.seen=Date.now();n.save();n.sync();n.closeModal();snd('gift');n.rain(18);setTimeout(()=>{view()},300)};$('#gok').onclick=ok;$('#cls').onclick=ok}
 // ---------- thẻ ở trang Hôm nay ----------
 function homeCard(){const s=ensure();if(!s.cat)return `<a class="card catcard" href="#cat"><span class="cmini">${MR.svg({shape:'cao',mood:'buon',flies:4,id:'mrhc'})}</span><span><b>Có con mèo đi lạc trước cửa</b><br><span class="muted" style="font-size:.85rem;font-weight:700">Vào nhận nuôi Mụt Ruồi nha</span></span><span class="chev" aria-hidden="true"></span></a>`;
   const c=adv(),tk=tickets().length,need=c.away?'Mụt Ruồi bỏ nhà đi rồi!':(C.need(c)[0]||[])[1]||bubbleText(c);

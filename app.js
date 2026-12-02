@@ -1126,6 +1126,9 @@ function catSfx(k,t){
   else if(k==='fanfare'){[[67,0],[67,.14],[67,.28],[72,.42],[76,.72],[79,.95]].forEach(([n,d],i)=>{tone(fGain,NOTE(n),t+d,i>3?.7:.16,.09,'square');tone(fGain,NOTE(n-12),t+d,i>3?.7:.16,.06,'sawtooth')});catSfx('cheer',t+.3)}
   else if(k==='cheer'){const n=nz(fGain,t,2.2,.13,'bandpass',1500,.5,.25);for(let i=0;i<10;i++)nz(fGain,t+.1+Math.random()*1.6,.12,.08,'highpass',3000);tone(fGain,NOTE(84),t,.2,.06,'sine')}
   else if(k==='sad'){[[67,0],[66,.35],[65,.7]].forEach(([n,d])=>sweep(fGain,[[0,NOTE(n)],[.3,NOTE(n)*.99]],t+d,.1,'sawtooth',900));sweep(fGain,[[0,NOTE(64)],[1.1,NOTE(62)]],t+1.05,.1,'sawtooth',900)}
+  else if(k==='step'){for(let i=0;i<4;i++)nz(fGain,t+i*.17,.07,.13,'lowpass',500,1.5)}
+  else if(k==='door'){sweep(fGain,[[0,220],[.35,330],[.6,180]],t,.05,'sawtooth',700);nz(fGain,t+.55,.12,.2,'lowpass',300,1)}
+  else if(k==='bell'){[88,93].forEach((n,i)=>{tone(fGain,NOTE(n),t+i*.16,.9,.08,'sine');tone(fGain,NOTE(n+12),t+i*.16,.5,.03,'sine')})}
   else if(k==='cw-on'){duck=.12;applyVol();cwStep=0;cwNext=t+.05;clearInterval(CWT);CWT=setInterval(cwTick,100);cwTick()}
   else if(k==='cw-off'){clearInterval(CWT);CWT=null;duck=1;applyVol()}}
 function sndSave(){LOCAL.snd=Object.assign({},SND);saveLocal();applyVol();if(SND.music)musicOn();else musicOff()}
@@ -1303,7 +1306,7 @@ Promise.all(['data/kana_strokes.json','data/hv.json'].map(u=>fetch(u).then(r=>r.
 addEventListener('visibilitychange',()=>{if(document.hidden){sessionStop();sync()}else{if(location.hash==='#review'&&!sessStart&&Q.length)sessStart=Date.now();sync()}});
 setInterval(()=>{if(!document.hidden&&isT())sync()},60000);
 // kiểm tra bản mới mỗi lần mở lại app (iPhone hay giữ app chạy ngầm nên không tự tải lại)
-const APP_V='20261202133846';let needReload=false;
+const APP_V='20261202140754';let needReload=false;
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APP_V){const k='nwn-rl-'+j.v,n=+(ls.get(k,0));if(n>=2)return;ls.set(k,n+1);if(/^#(review|game-)/.test(location.hash))needReload=true;else location.reload()}}catch(e){}}
 if(location.protocol==='https:'){addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()});setTimeout(checkVersion,4000);addEventListener('hashchange',()=>{if(needReload&&!/^#(review|game-)/.test(location.hash))location.reload()})}
 if('serviceWorker' in navigator&&location.protocol==='https:'){
