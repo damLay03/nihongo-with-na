@@ -25,6 +25,34 @@ const ITEMS=[
  {id:'nem',k:'may',name:'Nệm ngủ',p:70,d:'Đêm ngủ ngon: vui giảm nửa, khỏe tăng dần'},
  {id:'may_an',k:'may',name:'Máy cho ăn tự động',p:180,d:'Tự đổ hạt khi đói, cả lúc em ngủ (cần có hạt khô)'},
  {id:'may_cat',k:'may',name:'Khay cát tự dọn',p:220,d:'Khay bẩn chậm một nửa'},
+ // đợt 2: hạt giống (hg), phân bón, đồ sân vườn (vuon, giữ mãi), đồ trang trí (deco, mỗi món đặt được 1 chỗ)
+ {id:'h_comeo',k:'hg',name:'Hạt cỏ mèo',pack:'1 gói gieo 1 ô',n:1,p:6,gh:3,yl:1,d:'Lớn trong 3 giờ tưới. Cắt cho Mụt Ruồi ăn: vui +25'},
+ {id:'h_cachua',k:'hg',name:'Hạt cà chua',pack:'1 gói gieo 1 ô',n:1,p:8,gh:6,yl:3,sell:4,d:'Lớn trong 6 giờ tưới, ra 3 quả, bán 4★ một quả'},
+ {id:'h_dau',k:'hg',name:'Hạt dâu tây',pack:'1 gói gieo 1 ô',n:1,p:14,gh:10,yl:3,sell:7,d:'Lớn trong 10 giờ tưới, ra 3 quả, bán 7★ một quả'},
+ {id:'h_hoa',k:'hg',name:'Hạt hướng dương',pack:'1 gói gieo 1 ô',n:1,p:20,gh:20,yl:2,sell:16,d:'Lớn trong 20 giờ tưới, ra 2 bông, bán 16★ một bông'},
+ {id:'phan',k:'hg',name:'Phân bón',pack:'bao bón 3 ô',n:3,p:12,d:'Bón vào ô đang trồng: lớn nhanh gấp đôi'},
+ {id:'binh_vang',k:'vuon',name:'Bình tưới vàng',p:120,d:'Tưới 1 lần ẩm cả ngày (bình thường 6 giờ)'},
+ {id:'o_dat',k:'vuon',name:'Ô đất mới',p:40,d:'Thêm 1 ô trồng, tối đa 6 ô'},
+ {id:'chu_lun',k:'vuon',name:'Chú lùn giữ vườn',p:40,b:20,d:'Đẹp +20'},
+ {id:'den_long',k:'vuon',name:'Dây đèn lồng',p:60,b:30,d:'Đẹp +30, tối sáng lung linh'},
+ {id:'xich_du',k:'vuon',name:'Xích đu',p:90,b:40,j:14,cd:60,d:'Đẹp +40. Mụt Ruồi đu: vui +14'},
+ {id:'ho_ca',k:'vuon',name:'Hồ cá koi',p:180,b:60,j:18,cd:60,d:'Đẹp +60. Mụt Ruồi rình cá: vui +18'},
+ {id:'go_tran',k:'deco',set:'go',slot:'tran',name:'Đèn mây tre',p:30,b:15,d:'Bộ Gỗ mộc. Đẹp +15'},
+ {id:'go_tuong',k:'deco',set:'go',slot:'tuong',name:'Kệ gỗ treo tường',p:35,b:17,d:'Bộ Gỗ mộc. Đẹp +17'},
+ {id:'go_san',k:'deco',set:'go',slot:'san',name:'Thảm cói tròn',p:30,b:15,d:'Bộ Gỗ mộc. Đẹp +15'},
+ {id:'go_giay',k:'deco',set:'go',slot:'giay',name:'Giấy vân gỗ',p:40,b:20,d:'Bộ Gỗ mộc. Đẹp +20'},
+ {id:'nhiet_tran',k:'deco',set:'nhiet',slot:'tran',name:'Đèn trái dứa',p:50,b:25,d:'Bộ Nhiệt đới. Đẹp +25'},
+ {id:'nhiet_tuong',k:'deco',set:'nhiet',slot:'tuong',name:'Lá chuối treo tường',p:60,b:30,d:'Bộ Nhiệt đới. Đẹp +30'},
+ {id:'nhiet_san',k:'deco',set:'nhiet',slot:'san',name:'Thảm dưa hấu',p:50,b:25,d:'Bộ Nhiệt đới. Đẹp +25'},
+ {id:'nhiet_giay',k:'deco',set:'nhiet',slot:'giay',name:'Giấy lá xanh',p:70,b:35,d:'Bộ Nhiệt đới. Đẹp +35'},
+ {id:'keo_tran',k:'deco',set:'keo',slot:'tran',name:'Đèn kẹo mút',p:60,b:30,d:'Bộ Kẹo ngọt. Đẹp +30'},
+ {id:'keo_tuong',k:'deco',set:'keo',slot:'tuong',name:'Tranh bánh kem',p:70,b:35,d:'Bộ Kẹo ngọt. Đẹp +35'},
+ {id:'keo_san',k:'deco',set:'keo',slot:'san',name:'Thảm donut',p:60,b:30,d:'Bộ Kẹo ngọt. Đẹp +30'},
+ {id:'keo_giay',k:'deco',set:'keo',slot:'giay',name:'Giấy sọc hồng',p:85,b:42,d:'Bộ Kẹo ngọt. Đẹp +42'},
+ {id:'vutru_tran',k:'deco',set:'vutru',slot:'tran',name:'Đèn hành tinh',p:90,b:45,d:'Bộ Vũ trụ. Đẹp +45'},
+ {id:'vutru_tuong',k:'deco',set:'vutru',slot:'tuong',name:'Tranh mèo phi hành gia',p:110,b:55,d:'Bộ Vũ trụ. Đẹp +55'},
+ {id:'vutru_san',k:'deco',set:'vutru',slot:'san',name:'Thảm ngân hà',p:90,b:45,d:'Bộ Vũ trụ. Đẹp +45'},
+ {id:'vutru_giay',k:'deco',set:'vutru',slot:'giay',name:'Giấy trời sao',p:125,b:62,d:'Bộ Vũ trụ. Đẹp +62'},
  // quần áo: s = chỗ mặc, pt = điểm thời trang (càng lòe loẹt càng xấu càng cao), tg = hợp chủ đề tuần
  {id:'m_len',k:'mac',s:'mu',name:'Mũ len cũ',p:15,pt:6,tg:[]},
  {id:'m_no',k:'mac',s:'mu',name:'Nơ hồng bự',p:35,pt:16,tg:['dethuong']},
@@ -52,6 +80,7 @@ const ITEMS=[
  {id:'a_bao',k:'mac',s:'ao',name:'Áo kim tuyến da báo',p:310,pt:145,tg:['lap','choi']}
 ];
 const BY={};ITEMS.forEach(x=>BY[x.id]=x);
+const DSETS=[['go','Gỗ mộc'],['nhiet','Nhiệt đới'],['keo','Kẹo ngọt'],['vutru','Vũ trụ']],DSLOTS=[['tran','Đèn trần'],['tuong','Treo tường'],['san','Thảm'],['giay','Giấy dán tường']],SET_BONUS=40;
 const SLOTS=[['mu','Mũ'],['kinh','Kính'],['co','Cổ'],['ao','Áo']];
 // mặc đủ bộ thì nhân điểm
 const SETS=[{id:'bien',name:'Đi biển',ids:['m_dua','c_vit','a_hw'],x:1.25},{id:'hg',name:'Hoàng gia',ids:['m_vm','c_vang','a_cong'],x:1.25},
@@ -75,14 +104,14 @@ function owns(S,id){return bought(S,id)>0}
 // mô phỏng từ cat.at tới now. hourOf(ts) trả giờ địa phương 0..23
 function advance(S,now,hourOf){const cat=S.cat;if(!cat)return null;if(now<=cat.at)return cat;
   const st=cat.st,has=id=>owns(S,id);const feeder=has('may_an'),robo=has('may_cat'),tree=has('cay'),bed=has('nem');
-  let t=cat.at;
+  let t=cat.at;const beauty=1-Math.min(.3,(cat.beauty||0)/600); // nhà đẹp thì mèo đỡ chán
   if(cat.away){ // đi lạc: chỉ số đứng yên; dán tờ rơi rồi thì tới giờ là về
     if(cat.back&&now>=cat.back){cat.away=0;cat.back=0;cat.care=now;st.f=Math.max(st.f,30);st.j=Math.max(st.j,35);st.c=Math.max(st.c,50);cat.home=now}
     cat.at=now;return cat}
   while(t<now){const dt=Math.min(STEP,now-t),hr=dt/HR,hh=hourOf(t+dt/2),night=hh>=23||hh<7,sick=st.h<40;
     st.f=clamp(st.f-RATE.f*hr);
     st.c=clamp(st.c-RATE.c*hr*(robo?.5:1));
-    st.j=clamp(st.j-RATE.j*hr*(tree?.75:1)*(sick?1.5:1)*(night&&bed?.5:1));
+    st.j=clamp(st.j-RATE.j*hr*beauty*(tree?.75:1)*(sick?1.5:1)*(night&&bed?.5:1));
     let dh=0;if(st.f<=0)dh-=5;if(st.c<15)dh-=4;if(st.f>40&&st.c>40)dh+=2;if(night&&bed)dh+=1;st.h=Math.max(5,Math.min(100,st.h+dh*hr));
     if(feeder&&st.f<30&&stock(S,'hat')>0){st.f=clamp(st.f+BY.hat.f);cat.used.hat=(cat.used.hat||0)+1;cat.auto=(cat.auto||0)+1;cat.lastFeed=t+dt}
     t+=dt;
@@ -99,6 +128,6 @@ function outfitScore(wear,theme){let pt=0;const ids=Object.values(wear||{}).filt
 function condFactor(cat){const s=cat.st;return .6+.5*((s.j+s.c+s.h)/300)}
 function weekId(d){const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
 function weekTheme(wid){const n=Math.round(Date.parse(wid+'T00:00:00Z')/(7*864e5));return THEMES[((n%THEMES.length)+THEMES.length)%THEMES.length]}
-const api={HR,AWAY_AFTER,WARN_AFTER,BACK_AFTER,FLYER,GOAL_BONUS,ITEMS,BY,SLOTS,SETS,THEMES,TIERS,newCat,bought,stock,owns,advance,shape,mood,need,outfitScore,condFactor,weekId,weekTheme};
+const api={DSETS,DSLOTS,SET_BONUS,HR,AWAY_AFTER,WARN_AFTER,BACK_AFTER,FLYER,GOAL_BONUS,ITEMS,BY,SLOTS,SETS,THEMES,TIERS,newCat,bought,stock,owns,advance,shape,mood,need,outfitScore,condFactor,weekId,weekTheme};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CatSim=api;
 })(typeof self!=='undefined'?self:this);
