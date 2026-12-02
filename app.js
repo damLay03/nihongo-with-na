@@ -19,6 +19,7 @@ const ICON={
   chart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
   lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/></svg>',
   gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>',
+  cat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20c-1.5-3-1.5-8 0-12l1-5 4 3.5h4L18 3l1 5c1.5 4 1.5 9 0 12z"/><circle cx="9.5" cy="12" r="1" fill="currentColor"/><circle cx="14.5" cy="12" r="1.6" fill="currentColor"/><path d="M11 16h2v2"/></svg>',
   gift:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="18" height="12" rx="2"/><path d="M2 9h20M12 9v12M12 9C10 5 6 4 6 7s4 2 6 2c2 0 6 1 6-2s-4-2-6 2"/></svg>',
   mail:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',
   spk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>'
@@ -99,10 +100,14 @@ function merge(a,b){
   delete o.stk;o.own=Object.assign({},b.own||{},o.own||{});for(const [k,v] of Object.entries(b.own||{}))if(v<o.own[k])o.own[k]=v;
   o.buy=Object.assign({},b.buy||{},o.buy||{});o.ev=Object.assign({},o.ev||{});for(const [k,v] of Object.entries(b.ev||{}))o.ev[k]=Math.max(o.ev[k]||0,v||0);
   o.push=Object.assign({},o.push||{});for(const [k,v] of Object.entries(b.push||{}))if(!o.push[k]||(v.at||0)>(o.push[k].at||0))o.push[k]=v;
+  // mèo: bản sửa sau cùng thắng; sổ mua/thưởng/kết quả thi gộp hợp; quà giữ dấu đã mở
+  {const ca=a.cat,cb=b.cat;if(cb&&(!ca||(cb.mod||0)>(ca.mod||0)||((cb.mod||0)===(ca.mod||0)&&(cb.at||0)>(ca.at||0))))o.cat=structuredClone(cb)}
+  for(const k of ['cbuy','cwin','cres'])if(a[k]||b[k])o[k]=Object.assign({},b[k]||{},o[k]||{});
+  if(a.cgift||b.cgift){o.cgift=Object.assign({},b.cgift||{},o.cgift||{});for(const [k,v] of Object.entries(b.cgift||{}))o.cgift[k]=Object.assign({},o.cgift[k],{seen:Math.max(o.cgift[k].seen||0,v.seen||0)})}
   if((b.setAt||0)>(o.setAt||0)){o.unlocked=b.unlocked;o.newPerDay=b.newPerDay;o.vid=b.vid;o.pin=b.pin;o.setAt=b.setAt}
   return o;
 }
-function wipeProgress(x,R){const o=Object.assign({},x,{cards:{},log:{},stars:0,streak:{last:'',count:0,best:0},games:[],own:{},ev:{},buy:{},wipedAt:R});delete o.stk;return o}
+function wipeProgress(x,R){const o=Object.assign({},x,{cards:{},log:{},stars:0,streak:{last:'',count:0,best:0},games:[],own:{},ev:{},buy:{},wipedAt:R});delete o.stk;delete o.cat;delete o.cbuy;delete o.cwin;delete o.cres;delete o.cgift;return o}
 async function sync(){
   if(!CODE||syncState.busy)return;
   if(!navigator.onLine){syncState.ok=false;syncState.err='offline';paintSync();return}
@@ -293,7 +298,7 @@ const app=$('#app');
 const ICO=(()=>{const f=d=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;return {l:f('<path d="M14.5 5.5 8 12l6.5 6.5"/>'),r:f('<path d="M9.5 5.5 16 12l-6.5 6.5"/>'),x:f('<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>'),p:'<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 5.6v12.8a1 1 0 0 0 1.5.86l10.2-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z"/></svg>'}})();
 // thanh trượt: tô phần đã kéo
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.type==='range'){const a=+t.min||0,b=+t.max||100;t.style.setProperty('--p',((t.value-a)/(b-a)*100)+'%')}});
-const NAVS=[['home','Hôm nay','home'],['lessons','Bài học','book'],['album','Sticker','gift'],['games','Trò chơi','game'],['me','Tớ','me']];
+const NAVS=[['home','Hôm nay','home'],['lessons','Bài học','book'],['cat','Mèo','cat'],['games','Trò chơi','game'],['me','Tớ','me']];
 const TNAVS=[['t-home','Tổng quan','chart'],['t-msg','Lời nhắn','mail'],['t-unlock','Mở bài','lock'],['t-lessons','Xem bài','book'],['t-set','Cài đặt','gear']];
 function nav(active){if(isT()){active={lessons:'t-lessons',home:'t-home',me:'t-set'}[active]||active;$('#nav').innerHTML=TNAVS.map(([h,l,i])=>`<a href="#${h}" ${active===h?'aria-current="page"':''}>${ICON[i]}<span>${l}</span></a>`).join('');$('.nav').hidden=false;return}
   $('#nav').innerHTML=NAVS.map(([h,l,i])=>`<a href="#${h}" ${active===h?'aria-current="page"':''}>${ICON[i]}<span>${l}</span></a>`).join('');$('.nav').hidden=!CODE}
@@ -301,13 +306,14 @@ function route(soft){routeInner(soft);if(!soft)enterFx()}
 function routeInner(soft){const h=(location.hash||'#home').slice(1);document.documentElement.dataset.view=h;applySkin();vidSync(h);if(!['review','game-listen','game-order','quick'].includes(h))QK=null;
   if(!CODE)return vWelcome();
   if(!soft){sessionStop();closeModal()}
+  if(h!=='cat'&&$('#cw')){$('#cw').remove();sfx('cw-off')}
   const y=soft?scrollY:0;
   document.documentElement.dataset.role=isT()?'teacher':'student';
   if(isT()){
-    if(h==='t-unlock')tUnlock();else if(h==='t-lessons'||h==='lessons')vLessons();else if(h.startsWith('lesson-'))vLesson(h.slice(7));else if(h==='t-set')tSettings();else if(h==='t-msg')tMsgs();else tHome();
+    if(h==='t-unlock')tUnlock();else if(h==='t-lessons'||h==='lessons')vLessons();else if(h.startsWith('lesson-'))vLesson(h.slice(7));else if(h==='t-set')tSettings();else if(h==='t-msg')tMsgs();else if(h==='t-cat')CatGame.teacher();else tHome();
     if(soft)scrollTo(0,y);return}
   if(h==='home')vHome();else if(h==='lessons')vLessons();else if(h.startsWith('lesson-'))vLesson(h.slice(7));
-  else if(h==='games')vGames();else if(h==='album')vAlbum();else if(h==='me')vMe();else if(h==='review')vReview();else if(h==='quick')vQuick();
+  else if(h==='games')vGames();else if(h==='cat')CatGame.view();else if(h==='album')go('cat');else if(h==='me')vMe();else if(h==='review')vReview();else if(h==='quick')vQuick();
   else if(h==='game-match')gMatch();else if(h==='game-race')gRace();else if(h==='game-sushi')gSushi();else if(h==='game-listen')gListen();else if(h==='game-order')gOrder();else if(h==='game-boss')gBoss();else vHome();
   if(soft)scrollTo(0,y);
 }
@@ -381,7 +387,7 @@ function vWelcome(){$('.nav').hidden=true;document.documentElement.dataset.role=
 }
 
 /* ---------- trang chủ ---------- */
-function vHome(){nav('home');
+function vHome(){nav('home');CatGame.onStudy();
   const due=dueIds().length,nl=Math.min(newLeft(),newIds(9999).length),st=streakNow();
   let img,msg;
   if(!LOCAL.hello){img='01_vui_bat_ngo';msg='Chào em Na! Từ nay mình học tiếng Nhật cùng nhau nha. Mỗi ngày một chút thôi là được.'}
@@ -397,6 +403,7 @@ function vHome(){nav('home');
     ${letterHTML()}
     <div class="hero"><img src="${IMG(img)}" alt="Sticker anh Nhân"><div class="bubble">${esc(msg)}</div></div>
     ${quickCard()}
+    ${CatGame.homeCard()}
     ${frozen()?`<div class="card frz"><div class="frzbar"><i style="transform:scaleX(${Math.min(1,revTodayIds().length/THAW_REV)})"></i></div><span class="muted" style="font-weight:800;font-size:.85rem">❄ Gỡ băng: ${Math.min(revTodayIds().length,THAW_REV)}/${THAW_REV} thẻ hôm nay</span><button class="btn ghost wide" id="thaw">Trả ${THAW_COST} sao gỡ băng · có ${starBal()} sao</button></div>`:''}
     <div class="stats"><div class="stat"><b>${st}${frozen()?' ❄':''}</b><span>${frozen()?'đóng băng':'ngày liền'}</span></div><div class="stat"><b>${S.stars}</b><span>ngôi sao</span></div><div class="stat"><b>${G.cards}</b><span>thẻ hôm nay</span></div></div>
     <div class="card stack goalcard"><div class="row" style="justify-content:space-between"><h3>Mục tiêu hôm nay</h3><span class="pill">${G.done}/${G.total} thẻ${G.extra?` · vượt ${G.extra}`:''}</span></div>
@@ -408,7 +415,6 @@ function vHome(){nav('home');
       ${due+nl?'':(newIds(1).length?'<button class="btn ghost wide" id="extra">Học thêm 5 thẻ mới</button>':'')}
       <p class="muted" style="margin:0;font-size:.88rem">Chạm thẻ để lật, vuốt trái là Quên, vuốt phải là Được. App tự tính ngày ôn lại theo đường cong quên, giống Anki.</p>
     </div>
-    <a class="card albumcard" href="#album"><span class="stk3">${STK_ALL.filter(s=>own(s.id)).sort((a,b)=>own(a.id)-own(b.id)).slice(-3).map(s=>`<img src="${SIMG(s.id)}" alt="">`).join('')||`<img src="${IMG('02_ban_tay_tim')}" alt="">`}</span><span style="min-width:0"><b>Bộ sưu tập sticker</b><br><span class="muted" style="font-size:.85rem;font-weight:700">${stkHave()}/${stkTotal()} sticker · ${starBal()} sao để mua thêm</span></span><span class="chev" aria-hidden="true"></span></a>
     <div class="card stack"><h3>Đang mở để học</h3><div class="row">${unlockedDecks().filter(d=>d.kind!=='kana').map(d=>`<a class="pill" href="#lesson-${d.id}" style="text-decoration:none;color:inherit">${d.name}</a>`).join('')}</div></div>
   </div>`;
   $('#letter')&&($('#letter').onclick=openLetter);$('#thaw')&&($('#thaw').onclick=payThaw);$('#qk')&&($('#qk').onclick=()=>go('quick'));
@@ -708,7 +714,7 @@ function grade(id,c,r,rec){if(gradeLock)return;gradeLock=true;const isNew=!S.car
   S.cards[id]=Object.assign({},nc,{deck:c.deck,due:nc.due.toISOString(),last_review:nc.last_review?new Date(nc.last_review).toISOString():new Date().toISOString(),lapses:nc.lapses||0,lr:r,mod:Date.now()});
   if(isNew)t.nw++;t.rev++;if(r>1)t.ok++;t.cards=revTodayIds().length;S.stars+=r>1?1:0;markStudy();save();
   if(LOCAL.goalDay!==dkey()&&dayGoal().left===0){LOCAL.goalDay=dkey();saveLocal();setTimeout(()=>{toast('06_om_nhau','Xong hết thẻ đề xuất hôm nay rồi! Ôm em một cái nè~',2600);rain(22)},500)}
-  const gotS=checkStickers();if(gotS.length)setTimeout(()=>stkPing(gotS[0]),300);
+  CatGame.onStudy();
   if(r===1){okStreak=0;track('forget');toast(Math.random()<.7?'n01_nhay':'05_vo_ve_an_ui',Math.random()<.7?pick(LINES.tease):pick(LINES.comfort))}
   else{okStreak++;track('combo',okStreak);if(okStreak===3||okStreak%6===0)toast(pick(['n03_ninh_na','g6_chu_v','g1_cuoi_vui']),pick(LINES.praise))}
   if(new Date(S.cards[id].due).getTime()-Date.now()<20*60000)Q.push(id);
@@ -950,10 +956,12 @@ const SIMG=f=>'img/s/'+f+'.webp';
 const STK_ALL=STK.filter(p=>p.items).flatMap(p=>p.items.map(it=>p.kind==='quest'?{id:it[0],cap:it[1],p,quest:it[2],ok:it[3]}:{id:it[0],cap:it[1],p,price:it[2]}));
 const stkTotal=()=>STK_ALL.length,stkHave=()=>STK_ALL.filter(s=>own(s.id)).length;
 const spent=()=>Object.values(S.buy||{}).reduce((a,v)=>a+(+v||0),0);
-const starBal=()=>Math.max(0,(S.stars||0)-spent());
+const sumV=(o,f)=>Object.values(o||{}).reduce((a,v)=>a+(+(f?f(v):v)||0),0);
+const starBal=()=>Math.max(0,(S.stars||0)+sumV(S.cwin)+sumV(S.cgift,g=>g.stars)-spent()-sumV(S.cbuy,v=>v.p));
 function gotNew(got){if(!got.length)return;LOCAL.pend3=(LOCAL.pend3||[]).concat(got);LOCAL.fresh3=(LOCAL.fresh3||[]).concat(got);saveLocal();save()}
 // nhiệm vụ xong thì tặng sticker; bộ mua bằng sao không tự mở
-function checkStickers(){if(isT()||!CODE)return [];const got=[];
+function checkStickers(){return []; // bộ sưu tập sticker đã bỏ (Nhân chọn 2026-12-02), dữ liệu cũ vẫn giữ
+  if(isT()||!CODE)return [];const got=[];
   for(const s of STK_ALL){if(own(s.id)||!s.ok)continue;let ok=false;try{ok=s.ok()}catch(e){}if(ok){S.own[s.id]=Date.now();got.push(s.id)}}
   gotNew(got);return got}
 // ghi lại thao tác khám phá app
@@ -965,7 +973,7 @@ function buySticker(id){const s=STK_ALL.find(x=>x.id===id);if(!s||!s.price||own(
 function stkPing(id){const s=STK_ALL.find(x=>x.id===id);if(!s)return;const el=document.createElement('div');el.className='stkping';el.innerHTML=`<img src="${SIMG(id)}" alt=""><span><b>Sticker mới!</b><br>Học xong mở quà nha</span>`;
   el.addEventListener('animationend',e=>{if(e.animationName==='pingOut')el.remove()});document.body.appendChild(el)}
 // màn mở quà: hộp quà rung, chạm để lật ra sticker
-function showReveal(){const q=LOCAL.pend3||[];if(!q.length||isT()||$('#gift')||/^#(review|game-)/.test(location.hash))return false;let i=0;const n=q.length;
+function showReveal(){return false;const q=LOCAL.pend3||[];if(!q.length||isT()||$('#gift')||/^#(review|game-)/.test(location.hash))return false;let i=0;const n=q.length;
   const root=document.createElement('div');root.id='gift';root.className='gift';root.setAttribute('role','dialog');root.setAttribute('aria-label','Sticker mới');document.body.appendChild(root);
   const step=()=>{const id=q[i],s=STK_ALL.find(x=>x.id===id);if(!s){next();return}
     root.innerHTML=`<div class="gin"><p class="gt">${n>1?`Quà ${i+1}/${n}`:'Em có quà nè!'}</p>
@@ -983,7 +991,7 @@ const CTX=[['01_vui_bat_ngo','g5_na_tron_mat_wow'],['n05_doi','03_doi_gian','g4_
  ['05_vo_ve_an_ui','g3_tua_vai'],['n03_ninh_na'],['08_an_mung','g6_chu_v','na02_tu_hao'],['na04_met'],['04_thi_tham'],['n02_nghiem_tuc'],['na03_boi_roi'],['na01_hoc_bai','n04_co_vu']];
 const THEMES={};STK.forEach(p=>{const m={};CTX.forEach((ns,i)=>ns.forEach(n=>m[n]=p.id+'-'+NN(i)));THEMES[p.id]=m});
 const packDone=id=>{const p=STK.find(x=>x.id===id);return !!(p&&p.items&&p.items.every(it=>own(it[0])))};
-function themeMap(){if(isT())return null;const t=LOCAL.theme;return t&&THEMES[t]&&packDone(t)?THEMES[t]:null}
+function themeMap(){return null;const t=LOCAL.theme;return t&&THEMES[t]&&packDone(t)?THEMES[t]:null}
 // Chủ đề đi kèm bộ sticker: màu + hoa văn nền (CSS data-skin), hạt bay khi ăn mừng, nhạc nền và tiếng hiệu ứng
 const SKINS={
  p1:{fx:'✿❀♥',mk:'✿',bg:'#F3F7FF',mus:{bpm:92,ch:[[60,64,67],[55,59,62],[57,60,64],[53,57,60]],sc:[72,74,76,77,79,81,84],lead:'sine',len:2,dens:[.65,.3],bell:1},sx:{w:'sine',s:2}},
@@ -994,7 +1002,7 @@ const SKINS={
  p6:{fx:'♛♦♥',mk:'♦',bg:'#FFF5F8',mus:{bpm:108,meter:6,ch:[[55,59,62],[50,54,57],[52,55,59],[48,52,55]],sc:[67,69,71,72,74,76,78,79],lead:'square',len:.9,dens:[.8,.5],arp:1},sx:{w:'square',s:0}},
  p7:{fx:'❄❅♥',mk:'❄',bg:'#F1F8FB',mus:{bpm:88,ch:[[50,54,57],[47,50,54],[43,47,50],[45,49,52]],sc:[74,76,78,81,83,86],lead:'sine',len:2.5,dens:[.6,.3],sleigh:1},sx:{w:'sine',s:2}},
  p8:{fx:'✿★♥',mk:'★',bg:'#F5F8F0',mus:{bpm:80,ch:[[48,52,55],[43,47,50],[45,48,52],[41,45,48]],sc:[72,74,76,79,81,84],lead:'triangle',len:3,dens:[.55,.3],pad:1},sx:{w:'triangle',s:0}}};
-const skinId=()=>{if(isT())return '';const t=LOCAL.theme;return t&&SKINS[t]&&packDone(t)?t:''};
+const skinId=()=>{return '';const t=LOCAL.theme;return t&&SKINS[t]&&packDone(t)?t:''};
 const SKIN=()=>SKINS[skinId()]||null;
 function applySkin(){const id=skinId(),r=document.documentElement;if((r.dataset.skin||'')!==id){if(id)r.dataset.skin=id;else delete r.dataset.skin;mStep=0}
   const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=(SKIN()||{bg:'#FFF4EF'}).bg}
@@ -1076,7 +1084,50 @@ function sfx(k){if(!SND.fx)return;if(!acInit()||AC.state!=='running')return;cons
   else if(k==='flip'){tone(fGain,N(81),t,.07,.08,'triangle')}
   else if(k==='yay'){[72,76,79,84].forEach((n,i)=>tone(fGain,N(n),t+i*.08,.35,.14*fv,W))}
   else if(k==='gift'){[84,88,91,96,100].forEach((n,i)=>tone(fGain,N(n),t+i*.06,.4,.11*fv,W));tone(fGain,N(72),t,.6,.1,'triangle')}
-  else if(k==='coin'){tone(fGain,NOTE(83),t,.08,.14,'square');tone(fGain,NOTE(88),t+.07,.3,.12,'square')}}
+  else if(k==='coin'){tone(fGain,NOTE(83),t,.08,.14,'square');tone(fGain,NOTE(88),t+.07,.3,.12,'square')}
+  else catSfx(k,t)}
+/* tiếng cho game mèo: meo, gừ gừ, nhai, nước, ruồi, sàn diễn có nhạc nền riêng */
+function sweep(dest,pts,t,vol,type='sine',lp){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(pts[0][1],t);pts.slice(1).forEach(([dt,f])=>o.frequency.exponentialRampToValueAtTime(f,t+dt));
+  const end=pts[pts.length-1][0];g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.03);g.gain.setValueAtTime(vol,t+end*.7);g.gain.exponentialRampToValueAtTime(.0001,t+end);
+  let n=o;if(lp){const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;f.Q.value=4;o.connect(f);n=f}n.connect(g);g.connect(dest);o.start(t);o.stop(t+end+.05);return o}
+function nz(dest,t,dur,vol,type,freq,q=1,att=.005){if(!NB){NB=AC.createBuffer(1,AC.sampleRate*.5,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=NB;s.loop=true;f.type=type;f.frequency.value=freq;f.Q.value=q;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(f);f.connect(g);g.connect(dest);s.start(t);s.stop(t+dur+.02);return {s,f,g}}
+function meow(t,base,len,v){const o=sweep(fGain,[[0,base*.8],[len*.35,base*1.35],[len,base*.7]],t,v,'sawtooth',base*3.2);const o2=sweep(fGain,[[0,base*.8*2],[len*.35,base*1.35*2],[len,base*.7*2]],t,v*.25,'triangle');
+  const lfo=AC.createOscillator(),lg=AC.createGain();lfo.frequency.value=7;lg.gain.value=base*.03;lfo.connect(lg);lg.connect(o.frequency);lfo.start(t);lfo.stop(t+len)}
+let CWT=null,cwStep=0,cwNext=0;
+function cwTick(){if(!AC||AC.state!=='running')return;const b=60/118/2;const BASS=[40,0,40,43,0,45,43,0,38,0,38,41,0,43,45,47];
+  while(cwNext<AC.currentTime+.3){const t=cwNext,p=cwStep%16;
+    if(p%4===0)sweep(fGain,[[0,150],[.12,45]],t,.32,'sine');
+    if(p%8===4){nz(fGain,t,.16,.16,'bandpass',1800,.8);nz(fGain,t+.012,.12,.1,'bandpass',1200,.8)}
+    if(p%2===1)nz(fGain,t,.04,.045,'highpass',8000);
+    const bn=BASS[p];if(bn)tone(fGain,NOTE(bn),t,b*.9,.16,'square');
+    if(p===6||p===14)[64,67,71].forEach(n=>tone(fGain,NOTE(n+(cwStep%32>=16?2:0)),t,b*.8,.03,'square'));
+    cwNext+=b;cwStep++}}
+function catSfx(k,t){
+  if(k==='meo')meow(t,560,.55,.13);
+  else if(k==='meo2')meow(t,360,.8,.15);                       // meo cằn nhằn
+  else if(k==='meo3'){meow(t,720,.32,.12);meow(t+.38,820,.28,.1)} // meo vui
+  else if(k==='purr'){const n=nz(fGain,t,1.6,.22,'lowpass',260,2,.15);const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=24;lg.gain.value=.2;l.connect(lg);lg.connect(n.g.gain);l.start(t);l.stop(t+1.6);tone(fGain,55,t,1.5,.08,'triangle')}
+  else if(k==='hiss'){nz(fGain,t,.55,.16,'highpass',3500,.7,.05)}
+  else if(k==='an'){for(let i=0;i<6;i++)nz(fGain,t+i*.13+Math.random()*.03,.07,.2,'bandpass',1400+Math.random()*1600,1.5)}
+  else if(k==='nuoc'){for(let i=0;i<9;i++)sweep(fGain,[[0,300+Math.random()*500],[.08,900+Math.random()*900]],t+i*.06+Math.random()*.03,.07,'sine');nz(fGain,t,.7,.1,'bandpass',900,.6,.05)}
+  else if(k==='cat'){nz(fGain,t,.35,.12,'bandpass',4500,.8,.08);nz(fGain,t+.4,.35,.12,'bandpass',4000,.8,.08)}
+  else if(k==='thuoc'){sweep(fGain,[[0,320],[.12,140]],t,.18,'sine');sweep(fGain,[[0,300],[.12,130]],t+.22,.16,'sine')}
+  else if(k==='squeak'){sweep(fGain,[[0,1300],[.06,2100],[.16,1200]],t,.09,'sine');sweep(fGain,[[0,1300],[.06,2200],[.16,1250]],t+.22,.08,'sine')}
+  else if(k==='laser'){sweep(fGain,[[0,2400],[.35,500]],t,.06,'sawtooth',3000);sweep(fGain,[[0,2400],[.35,500]],t+.4,.06,'sawtooth',3000)}
+  else if(k==='ruoi'){const o=sweep(fGain,[[0,190],[1.1,210]],t,.035,'sawtooth',900);const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=11;lg.gain.value=25;l.connect(lg);lg.connect(o.frequency);l.start(t);l.stop(t+1.1)}
+  else if(k==='ngay'){for(let i=0;i<2;i++){nz(fGain,t+i*1.1,.7,.12,'lowpass',400,3,.35);sweep(fGain,[[0,90],[.6,70]],t+i*1.1,.05,'sawtooth',300)}}
+  else if(k==='buy'){[76,79,84].forEach((n,i)=>tone(fGain,NOTE(n),t+i*.06,.16,.12,'square'));nz(fGain,t+.2,.35,.08,'highpass',6000);tone(fGain,NOTE(96),t+.22,.5,.08,'sine')}
+  else if(k==='wear'){nz(fGain,t,.25,.12,'bandpass',2500,.6,.08);tone(fGain,NOTE(88),t+.18,.3,.07,'sine');tone(fGain,NOTE(93),t+.26,.3,.06,'sine')}
+  else if(k==='paper'){for(let i=0;i<4;i++)nz(fGain,t+i*.09,.12,.12,'bandpass',2200+i*400,.8);tone(fGain,NOTE(72),t+.45,.12,.12,'square');tone(fGain,NOTE(72),t+.6,.12,.12,'square')}
+  else if(k==='flash'){nz(fGain,t,.05,.18,'highpass',5000);nz(fGain,t+.06,.08,.12,'bandpass',2500,2)}
+  else if(k.startsWith('judge')){const lv=+k.slice(5)||0;tone(fGain,NOTE(72+lv*4),t,.4,.12,'triangle');tone(fGain,NOTE(79+lv*4),t,.4,.06,'sine')}
+  else if(k==='drum'){for(let i=0;i<14;i++)nz(fGain,t+i*.065,.08,.06+i*.008,'bandpass',600,1);sweep(fGain,[[0,140],[.12,50]],t+.95,.3,'sine')}
+  else if(k==='fanfare'){[[67,0],[67,.14],[67,.28],[72,.42],[76,.72],[79,.95]].forEach(([n,d],i)=>{tone(fGain,NOTE(n),t+d,i>3?.7:.16,.09,'square');tone(fGain,NOTE(n-12),t+d,i>3?.7:.16,.06,'sawtooth')});catSfx('cheer',t+.3)}
+  else if(k==='cheer'){const n=nz(fGain,t,2.2,.13,'bandpass',1500,.5,.25);for(let i=0;i<10;i++)nz(fGain,t+.1+Math.random()*1.6,.12,.08,'highpass',3000);tone(fGain,NOTE(84),t,.2,.06,'sine')}
+  else if(k==='sad'){[[67,0],[66,.35],[65,.7]].forEach(([n,d])=>sweep(fGain,[[0,NOTE(n)],[.3,NOTE(n)*.99]],t+d,.1,'sawtooth',900));sweep(fGain,[[0,NOTE(64)],[1.1,NOTE(62)]],t+1.05,.1,'sawtooth',900)}
+  else if(k==='cw-on'){duck=.12;applyVol();cwStep=0;cwNext=t+.05;clearInterval(CWT);CWT=setInterval(cwTick,100);cwTick()}
+  else if(k==='cw-off'){clearInterval(CWT);CWT=null;duck=1;applyVol()}}
 function sndSave(){LOCAL.snd=Object.assign({},SND);saveLocal();applyVol();if(SND.music)musicOn();else musicOff()}
 // iPhone chỉ cho phát âm thanh sau lần chạm đầu tiên
 function unlockAudio(){if(!acInit())return;if(AC.state!=='running')AC.resume().then(musicOn).catch(()=>{});else musicOn()}
@@ -1199,7 +1250,8 @@ function tHome(){nav('t-home');
   <div class="card stack"><h3>Na hay quên nhất</h3>${hard.length?hard.map(([id,c])=>`<div class="switch"><span class="jp" style="min-width:0">${esc(cardLabel(id))}</span><span class="pill">quên ${c.lapses} lần</span></div>`).join(''):'<p class="muted" style="margin:0">Chưa có từ nào bị quên.</p>'}</div>
   <div class="card stack"><h3>Game gần đây</h3>${S.games.slice(-5).reverse().map(g=>`<div class="switch"><span>${({match:'Ghép cặp',race:'Đua 60 giây',sushi:'Sushi băng chuyền',listen:'Nghe và chọn',order:'Xếp câu',boss:g.w?'Boss chiến (thắng)':'Boss chiến'})[g.t]||g.t} · ${g.d}</span><b>${g.s} điểm</b></div>`).join('')||'<p class="muted" style="margin:0">Chưa chơi game nào.</p>'}</div>
   <button class="btn ghost wide" id="rf">Làm mới số liệu</button>
-  <p class="foot">${seen} thẻ Na đã gặp · ${S.stars} ngôi sao · ${stkHave()}/${stkTotal()} sticker</p></div>`;
+  ${CatGame.teacherCard()}
+  <p class="foot">${seen} thẻ Na đã gặp · ${S.stars} ngôi sao</p></div>`;
   $('#rf').onclick=async()=>{await sync();route(true);toast('n02_nghiem_tuc','Đã cập nhật.')};
   $('#wsend')&&($('#wsend').onclick=()=>{MSG_DRAFT=$('#wsg').textContent;go('t-msg')});
 }
@@ -1237,6 +1289,10 @@ function tSettings(){nav('t-set');const tcode=ls.get('nwn-tcode','');
   $('#lo').onclick=()=>{if(!confirm('Đăng xuất? Tài khoản giáo viên vẫn nằm ở màn hình đăng nhập.'))return;WROLE='teacher';logout();go('home')};
 }
 
+/* ---------- cầu nối cho game mèo (cat.js) ---------- */
+window.NWN={get S(){return S},get app(){return app},save,sync,starBal:()=>starBal(),toast,openSheet,closeModal,go,nav,esc,dayGoal,sfx:k=>{if(k==='cw-off'){if(CWT){clearInterval(CWT);CWT=null;duck=1;applyVol()}return}sfx(k)},burst,rain,mid,isT,dkey:d=>dkey(d),
+  streakNow,ringNa,floatText,shake,tTop,code:()=>CODE,syncOk:()=>syncState.ok};
+
 /* ---------- khởi động ---------- */
 buildDecks();
 Promise.all(['data/kana_strokes.json','data/hv.json'].map(u=>fetch(u).then(r=>r.json()).catch(()=>null)).concat([recoverCode().then(recoverAccts)])).then(async([k,h])=>{STROKES=k||{};HV=h||{};if(CODE&&LOCAL.role==='teacher'&&!ls.get('nwn-tcode','')){logout();}if(CODE){keepCode(CODE,ls.get('nwn-ckey',''),LOCAL.role,ls.get('nwn-tcode',''));acctOf()}
@@ -1247,7 +1303,7 @@ Promise.all(['data/kana_strokes.json','data/hv.json'].map(u=>fetch(u).then(r=>r.
 addEventListener('visibilitychange',()=>{if(document.hidden){sessionStop();sync()}else{if(location.hash==='#review'&&!sessStart&&Q.length)sessStart=Date.now();sync()}});
 setInterval(()=>{if(!document.hidden&&isT())sync()},60000);
 // kiểm tra bản mới mỗi lần mở lại app (iPhone hay giữ app chạy ngầm nên không tự tải lại)
-const APP_V='20261130190921';let needReload=false;
+const APP_V='20261202133846';let needReload=false;
 async function checkVersion(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.v&&j.v!==APP_V){const k='nwn-rl-'+j.v,n=+(ls.get(k,0));if(n>=2)return;ls.set(k,n+1);if(/^#(review|game-)/.test(location.hash))needReload=true;else location.reload()}}catch(e){}}
 if(location.protocol==='https:'){addEventListener('visibilitychange',()=>{if(!document.hidden)checkVersion()});setTimeout(checkVersion,4000);addEventListener('hashchange',()=>{if(needReload&&!/^#(review|game-)/.test(location.hash))location.reload()})}
 if('serviceWorker' in navigator&&location.protocol==='https:'){

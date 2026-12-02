@@ -3,8 +3,10 @@
 // Cần secrets: STUDY_CODE (mã học), VAPID_PRIVATE_KEY. Không cần khóa quản trị Firebase.
 import webpush from 'web-push';
 import fs from 'fs';
+import {createRequire} from 'module';
+const CatSim=createRequire(import.meta.url)('../catsim.js');
 const SF='state.json';let ST={};try{ST=JSON.parse(fs.readFileSync(SF,'utf8'))}catch(e){}
-ST.sentMsg=ST.sentMsg||{};ST.remind=ST.remind||{};
+ST.sentMsg=ST.sentMsg||{};ST.remind=ST.remind||{};ST.cat=ST.cat||{};
 const API_KEY='AIzaSyDa9OOERR8w7kgnkC5cU9-Nr9fZWuusuzU';
 const VAPID_PUBLIC='BFVtX4LPH5MpRleWetTAzmZZxe1CsqqJzRxVX-XYf7K3GbKl_Za-8D8N9vl5tKFtz8GCoTBYwtxxX93tqO8vSWg';
 const CODE=process.env.STUDY_CODE, PRIV=process.env.VAPID_PRIVATE_KEY;
@@ -35,6 +37,17 @@ if(fresh.length){const m=fresh[fresh.length-1];
   for(const [dev,p] of subs)await send(dev,p,{title:'Thư của anh',body,url:m.lock?'./#review':'./#home',tag:'thu-anh'});
   for(const x of fresh)ST.sentMsg[x.id]=Date.now();}
 for(const [id,t] of Object.entries(ST.sentMsg))if(Date.now()-t>7*864e5)delete ST.sentMsg[id];
+// 1b) mèo Mụt Ruồi: quà anh tặng, đói, sắp bỏ nhà đi, đã bỏ đi. Chỉ tính trên bản sao, không ghi gì vào dữ liệu của Na.
+{const C=ST.cat;
+  const gifts=Object.entries(S.cgift||{}).filter(([k,g])=>!g.seen&&!C['g:'+k]&&Date.now()-g.at<2*864e5);
+  if(gifts.length){for(const [dev,p] of subs)await send(dev,p,{title:'Quà cho Mụt Ruồi',body:'Anh gửi quà cho Mụt Ruồi nè! Vào tab Mèo mở quà nha em 🎁',url:'./#cat',tag:'qua-meo'});for(const [k] of gifts)C['g:'+k]=Date.now()}
+  if(S.cat&&!ONLY_MSG&&hour>=7&&hour<23){const T=JSON.parse(JSON.stringify(S)),hourOf=ts=>new Date(ts+7*3600e3).getUTCHours();CatSim.advance(T,Date.now(),hourOf);const c=T.cat;let msg=null,key=null;
+    if(c.away){key='away:'+c.away;msg='Mụt Ruồi bỏ nhà đi rồi 😿 Vào dán tờ rơi tìm nó về nha em'}
+    else if(Date.now()-c.care>CatSim.WARN_AFTER){key='warn:'+c.care;msg='Mụt Ruồi giận vì bị bỏ bê, sắp bỏ nhà đi đó! Vào chăm nó nha em'}
+    else if(c.st.f<25){key='doi:'+c.lastFeed;msg='Mụt Ruồi đói meo rồi, đi lòng vòng kêu meo meo. Cho nó ăn nha em 🐟'}
+    else if(c.st.h<40){key='om:'+c.care;msg='Mụt Ruồi đang ốm, cho nó uống thuốc nha em'}
+    if(key&&!C[key]){for(const [dev,p] of subs)await send(dev,p,{title:'Mụt Ruồi',body:msg,url:'./#cat',tag:'meo'});C[key]=Date.now()}}
+  for(const [k,t] of Object.entries(C))if(Date.now()-t>7*864e5)delete C[k];}
 // 2) nhắc học: mỗi máy tối đa 1 lần/ngày, từ giờ Na chọn trở đi, nếu hôm nay chưa học
 for(const [dev,p] of ONLY_MSG?[]:subs){
   if(!FORCE&&(hour<p.hour||studied||ST.remind[dev]===today))continue;
