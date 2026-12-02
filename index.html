@@ -670,7 +670,11 @@ html:root[data-view="cat"] .bubble{font-family:'Mali',cursive;border:2px solid #
 .koi{animation:wKoi 7s linear infinite;transform-origin:80px 44px}.koi.k2{animation-duration:11s;animation-direction:reverse}@keyframes wKoi{to{transform:rotate(360deg)}}
 .swg{animation:wSwing 3s ease-in-out infinite;transform-origin:55px 12px}@keyframes wSwing{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
 .wit.dc svg{width:100%;height:44px}
-@media (prefers-reduced-motion:reduce){.koi,.swg{animation:none}}
+.wo.wbf>svg{animation:wFly 5s ease-in-out infinite!important;animation-delay:var(--hd,0s)}@keyframes wFly{0%,100%{transform:translate(0,0) rotate(-6deg)}25%{transform:translate(18px,-14px) rotate(8deg)}50%{transform:translate(-6px,-26px) rotate(-4deg)}75%{transform:translate(-20px,-8px) rotate(6deg)}}
+.bfw{animation:wFlap .35s ease-in-out infinite alternate;transform-origin:30px 26px}@keyframes wFlap{to{transform:scaleX(.35)}}
+.wo.caught>svg{animation:wCaught .7s ease-in forwards!important}@keyframes wCaught{to{transform:translateY(-60px) scale(.3);opacity:0}}
+.fnt{animation:wFnt 1.2s ease-in-out infinite alternate;transform-origin:75px 40px}@keyframes wFnt{to{transform:scaleY(1.15)}}
+@media (prefers-reduced-motion:reduce){.koi,.swg,.bfw,.fnt,.wo.wbf>svg{animation:none!important}}
 .wo.drag{z-index:30;filter:drop-shadow(4px 8px 0 #2A252244);transition:none}
 .wo.bought>svg{animation:wBought .7s ease-out!important}@keyframes wBought{40%{transform:scale(1.25) rotate(6deg)}}
 .wcat{position:absolute;padding:0;background:none;border:0;z-index:5;cursor:pointer;transform-origin:50% 100%}

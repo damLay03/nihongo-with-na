@@ -25,6 +25,11 @@ const ITEMS=[
  {id:'nem',k:'may',name:'Nệm ngủ',p:70,d:'Đêm ngủ ngon: vui giảm nửa, khỏe tăng dần'},
  {id:'may_an',k:'may',name:'Máy cho ăn tự động',p:180,d:'Tự đổ hạt khi đói, cả lúc em ngủ (cần có hạt khô)'},
  {id:'may_cat',k:'may',name:'Khay cát tự dọn',p:220,d:'Khay bẩn chậm một nửa'},
+ // đợt 3: đồ tươi ở chợ cá
+ {id:'ca_tuoi',k:'an',name:'Cá nục tươi',pack:'1 con',n:1,p:8,f:45,j:15,d:'No +45, vui +15'},
+ {id:'tom',k:'an',name:'Tôm sú',pack:'1 bịch',n:1,p:14,f:30,j:30,d:'No +30, vui +30'},
+ {id:'ca_hoi',k:'an',name:'Cá hồi phi lê',pack:'1 miếng',n:1,p:28,f:70,j:30,h:10,d:'No +70, vui +30, khỏe +10'},
+ {id:'muc',k:'an',name:'Mực khô',pack:'gói 2 con',n:2,p:12,f:10,j:35,d:'No +10, vui +35'},
  // đợt 2: hạt giống (hg), phân bón, đồ sân vườn (vuon, giữ mãi), đồ trang trí (deco, mỗi món đặt được 1 chỗ)
  {id:'h_comeo',k:'hg',name:'Hạt cỏ mèo',pack:'1 gói gieo 1 ô',n:1,p:6,gh:3,yl:1,d:'Lớn trong 3 giờ tưới. Cắt cho Mụt Ruồi ăn: vui +25'},
  {id:'h_cachua',k:'hg',name:'Hạt cà chua',pack:'1 gói gieo 1 ô',n:1,p:8,gh:6,yl:3,sell:4,d:'Lớn trong 6 giờ tưới, ra 3 quả, bán 4★ một quả'},
