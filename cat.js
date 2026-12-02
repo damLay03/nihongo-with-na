@@ -74,7 +74,7 @@ const unlocked=r=>!LOCKS[r]||C.owns(ensure(),LOCKS[r].it);
 const nightLv=()=>{const h=new Date().getHours();return h>=6&&h<17?0:h>=17&&h<19?1:2};
 // mèo ở đâu: em vừa chăm ở phòng nào thì nó chạy tới đó 10 phút; còn lại đi theo nhu cầu
 function catRoom(c){if(!c||c.away)return null;const now=Date.now();
-  if(c.here&&now-c.here.t<10*60000&&(AREA_OF[c.here.r]==='house'||c.here.r==='park'||c.here.r==='spa'))return c.here.r;
+  if(c.here&&now-c.here.t<(c.here.carry?45:10)*60000&&(AREA_OF[c.here.r]==='house'||c.here.r==='park'||c.here.r==='spa'))return c.here.r;
   const m=C.mood(c,new Date().getHours(),now);
   if(m==='ngu')return unlocked('ngu')&&C.owns(ensure(),'nem')?'ngu':'khach';
   if(c.st.f<30)return 'bep';if(c.st.c<25)return 'tam';
@@ -181,13 +181,13 @@ function roomHTML(r){const s=ensure(),c=s.cat,nl=nightLv(),here=catRoom(c)===r,s
   const gy=!lock&&c&&c.deco&&c.deco[r]&&c.deco[r].giay;WArt.WP.v=gy?WArt.wallpaper(gy.split('_')[0],r):null;const bg=WArt.scene(BGOF[r]||r,nl);WArt.WP.v=null;
   return `<div class="wroom${lock?' locked':''}" data-r="${r}">${bg}${nl===2&&AREA_OF[r]==='house'?'<div class="wnight"></div>':''}
    ${os.map((o,i)=>`<button class="wo${o.deco?' deco':''}${o.cls?' '+o.cls:''}" data-oi="${i}" data-oid="${o.id}" style="left:${o.x/3.6}%;top:${o.y/5.4}%;width:${o.w/3.6}%;--hd:${(i*1.3)%5}s" aria-label="${esc(o.lab?o.lab():o.id)}">${o.art}${o.lab?`<span class="wlab">${esc(o.lab())}</span>`:''}</button>`).join('')}
-   ${here&&sp&&!lock?`<button class="wcat live" id="wcat" style="left:${sp.x/3.6}%;top:${sp.y/5.4}%;width:${sp.w/3.6}%" aria-label="Vuốt ve Mụt Ruồi">${catSVG(c,{id:'mrw'+r})}</button>`:''}
+   ${here&&sp&&!lock?(q=>`<button class="wcat live" id="wcat" style="left:${q.x/3.6}%;top:${q.y/5.4}%;width:${sp.w/3.6}%" aria-label="Vuốt ve Mụt Ruồi, giữ rồi kéo để bế qua phòng khác">${wrapCat(c,catSVG(c,{id:'mrw'+r}))}</button>`)(c.here&&c.here.r===r&&c.here.x!=null&&Date.now()-c.here.t<(c.here.carry?45:10)*60000?{x:c.here.x,y:c.here.y}:sp):''}
    ${lock?`<button class="wlock" data-unlock="${r}">${CatIcons.svg('kham').replace('#FF3B4E','#FFD23A')}<b>${RNAME[r]} đang khóa</b><small>${esc(LOCKS[r].d)}</small><span class="wprice">Mở phòng · ${LOCKS[r].p}★</span></button>`:''}
    ${r==='shopA'||r==='shopB'?`<div class="wshelves ${r}"></div>`:''}${r==='shopC'?'<div class="wracks"></div>':''}</div>`}
 function draw(){const rooms=AREAS[cur.a].rooms,t=$('#wt');if(!t)return;
   t.innerHTML=rooms.map(roomHTML).join('');t.style.transition='none';t.style.transform=`translateX(${-cur.i*100}%)`;
   rooms.forEach(r=>{const el=t.querySelector(`[data-r="${r}"]`),os=unlocked(r)?objs(r):[];el.querySelectorAll('.wo').forEach(b=>{const o=os[+b.dataset.oi];b.onclick=e=>{if(dragged)return;o.tap&&o.tap(b,e)};if(o.drag)makeDrag(b,o)})});
-  const cat=$('#wcat');if(cat)cat.onclick=()=>{if(!dragged)pet()};
+  const cat=$('#wcat');if(cat){cat.onclick=()=>{if(!dragged)pet()};carry(cat)}
   t.querySelectorAll('[data-unlock]').forEach(b=>b.onclick=()=>unlockRoom(b.dataset.unlock,b));
   hud()}
 function hud(){const c=S().cat,rooms=AREAS[cur.a].rooms,r=roomNow();
@@ -224,10 +224,30 @@ function makeDrag(b,o){let sx,sy,on=false;b.style.touchAction='none';
   b.addEventListener('pointerup',e=>{if(sx==null)return;sx=null;const ws=$('#ws');ws&&ws.classList.remove('dragging');
     if(on){const tg=b.parentNode.querySelector(`[data-oid="${o.drag}"]`),r=tg&&tg.getBoundingClientRect(),hit=r&&e.clientX>r.left-20&&e.clientX<r.right+20&&e.clientY>r.top-30&&e.clientY<r.bottom+20;
       b.classList.remove('drag');b.style.transform='';if(hit){b.classList.add('pour');setTimeout(()=>b.classList.remove('pour'),700);o.tap(b)}else snd('flip');setTimeout(()=>{dragged=false},50)}})}
+// ---------- bế mèo: giữ rồi kéo, kéo sát mép màn để qua phòng bên cạnh ----------
+function wrapCat(c,svg){const m=c?C.mood(c,new Date().getHours(),Date.now()):'vui';return `<span class="wwalk${c&&m!=='ngu'&&m!=='om'?' on':''}">${svg}</span>`}
+function carry(btn){let sx,sy,on=false,ghost=null,edgeT=null,pid=null;btn.style.touchAction='none';
+  const ws=$('#ws');
+  const canHold=r=>SPOT[r]&&unlocked(r)&&(AREA_OF[r]==='house'||r==='park'||r==='spa');
+  btn.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;on=false;pid=e.pointerId;btn.setPointerCapture(e.pointerId);e.stopPropagation()});
+  btn.addEventListener('pointermove',e=>{if(sx==null||e.pointerId!==pid)return;const dx=e.clientX-sx,dy=e.clientY-sy;
+    if(!on&&Math.hypot(dx,dy)>10){on=true;dragged=true;ws.classList.add('dragging');const r=btn.getBoundingClientRect(),wr=ws.getBoundingClientRect();
+      ghost=document.createElement('div');ghost.className='wcarry';ghost.style.width=r.width+'px';ghost.innerHTML=catSVG(S().cat,{id:'mrc',mood:'luom'});ws.appendChild(ghost);btn.style.visibility='hidden';snd('meo2');say('Bế Mụt Ruồi rồi. Kéo sát mép màn để qua phòng khác, thả ra là nó ở đó',2600)}
+    if(!on)return;const wr=ws.getBoundingClientRect(),x=e.clientX-wr.left,y=e.clientY-wr.top;ghost.style.left=x+'px';ghost.style.top=y+'px';
+    const side=x<34?-1:x>wr.width-34?1:0;
+    if(side&&!edgeT){edgeT=setTimeout(()=>{edgeT=null;const rooms=AREAS[cur.a].rooms,ni=cur.i+side;if(ni<0||ni>=rooms.length)return;if(!canHold(rooms[ni])){snd('no');say(`${RNAME[rooms[ni]]} chưa mở, không bế qua được`);return}go(ni)},450)}
+    if(!side&&edgeT){clearTimeout(edgeT);edgeT=null}});
+  const end=e=>{if(sx==null)return;sx=null;clearTimeout(edgeT);edgeT=null;ws.classList.remove('dragging');if(!on)return;
+    const wr=ws.getBoundingClientRect(),r=roomNow(),c=S().cat,sp=SPOT[r];ghost&&ghost.remove();btn.style.visibility='';
+    if(!canHold(r)){draw();setTimeout(()=>{dragged=false},50);return}
+    const w=sp.w,x=Math.max(0,Math.min(360-w,(e.clientX-wr.left)/wr.width*360-w/2)),y=Math.max(150,Math.min(540-w*1.05,(e.clientY-wr.top)/wr.height*540-w*.6));
+    c.here={r,t:Date.now(),carry:1,x:Math.round(x),y:Math.round(y)};commit(false);snd('meo3');draw();const p=$('#wcat');if(p){p.classList.add('hop');N().floatText(p,'Thả xuống!')}
+    setTimeout(()=>{dragged=false},50)};
+  btn.addEventListener('pointerup',end);btn.addEventListener('pointercancel',end)}
 // ---------- mèo phản ứng ----------
 function say(t,ms){const el=$('#wsay');if(!el)return;el.textContent=t;el.hidden=false;el.classList.remove('on');void el.offsetWidth;el.classList.add('on');clearTimeout(say.t);say.t=setTimeout(()=>{el.hidden=true},ms||2600)}
-function react(txt,mood,walked){const c=S().cat;draw();const p=$('#wcat');if(!p)return;p.innerHTML=catSVG(c,{id:'mrr',mood:mood||'vui'});if(walked)p.classList.add('walkin');else{p.classList.remove('hop');void p.offsetWidth;p.classList.add('hop')}
-  N().floatText(p,txt);clearTimeout(react.t);react.t=setTimeout(()=>{const q=$('#wcat');if(q)q.innerHTML=catSVG(S().cat,{id:'mrw'})},2600)}
+function react(txt,mood,walked){const c=S().cat;draw();const p=$('#wcat');if(!p)return;p.innerHTML=wrapCat(null,catSVG(c,{id:'mrr',mood:mood||'vui'}));if(walked)p.classList.add('walkin');else{p.classList.remove('hop');void p.offsetWidth;p.classList.add('hop')}
+  N().floatText(p,txt);clearTimeout(react.t);react.t=setTimeout(()=>{const q=$('#wcat');if(q)q.innerHTML=wrapCat(S().cat,catSVG(S().cat,{id:'mrw'}))},2600)}
 function pet(){const c=adv(),now=Date.now();if(!c||c.away)return;
   if(now-(c.pet||0)<20*60000){snd('hiss');say('Mụt Ruồi lườm em: vuốt hoài bực đó, lát nữa nha');react('😾','luom');return}
   c.st.j=Math.min(100,c.st.j+6);c.pet=now;commit(true);snd('purr');react('+6 vui ♥','vui')}

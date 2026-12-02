@@ -679,6 +679,11 @@ html:root[data-view="cat"] .bubble{font-family:'Mali',cursive;border:2px solid #
 .wo.bought>svg{animation:wBought .7s ease-out!important}@keyframes wBought{40%{transform:scale(1.25) rotate(6deg)}}
 .wcat{position:absolute;padding:0;background:none;border:0;z-index:5;cursor:pointer;transform-origin:50% 100%}
 .wcat svg{width:100%;height:auto;display:block}
+.wwalk{display:block}.wwalk.on{animation:wWander 18s ease-in-out infinite}
+@keyframes wWander{0%,8%{transform:none}30%,40%{transform:translateX(32%)}41%,44%{transform:translateX(32%) scaleX(-1)}70%,78%{transform:translateX(-28%) scaleX(-1)}79%,100%{transform:none}}
+.wcarry{position:absolute;z-index:30;pointer-events:none;transform:translate(-50%,-60%) rotate(-8deg);filter:drop-shadow(0 10px 6px rgba(0,0,0,.25));animation:wDangle .6s ease-in-out infinite alternate}.wcarry svg{width:100%;height:auto;display:block}
+@keyframes wDangle{to{transform:translate(-50%,-60%) rotate(8deg)}}
+@media (prefers-reduced-motion:reduce){.wwalk.on,.wcarry{animation:none}}
 .wcat.hop{animation:wHop .5s ease-out}@keyframes wHop{30%{transform:translateY(-10%) scale(1.04,.96)}60%{transform:scale(.97,1.03)}}
 .wcat.walkin{animation:wWalk .9s cubic-bezier(.3,.8,.3,1)}@keyframes wWalk{from{transform:translateX(-120%) rotate(-6deg)}50%{transform:translateX(-40%) rotate(5deg)}to{transform:none}}
 .wtoy{position:absolute;left:46%;bottom:14%;width:12%;z-index:6;animation:wToy 1.8s ease-in-out forwards;pointer-events:none}.wtoy svg{width:100%}
